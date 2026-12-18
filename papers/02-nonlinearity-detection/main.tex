@@ -1,0 +1,1315 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Ttwo}{T_2}
+\newcommand{\Tone}{T_1}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\rvec}{\mathbf{r}}
+\newcommand{\dvec}{\boldsymbol{\delta}}
+\newcommand{\Ovec}{\boldsymbol{\Omega}}
+\newcommand{\Tr}{\operatorname{Tr}}
+
+\title{\bf Optimal Control Limits for Detecting Quantum Nonlinearities\\ under Anisotropic Decoherence}
+\author{Francesco Giannicola\\ \small Independent Researcher}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A deterministic nonlinearity in the Schr\"odinger equation---of the kind
+postulated by Weinberg and by semiclassical collapse models---must be detected
+through its coherent, ensemble-averaged imprint on a two-level probe, and the
+only thing standing between the effect and the experiment is decoherence. We
+solve, exactly and to numerical closure, the optimal-control problem for
+maximizing this imprint under homogeneous dephasing $\gamma=1/\Ttwo$,
+anisotropic relaxation $\alpha=\Ttwo/\Tone$, and a fully three-dimensional
+control field. Our results are organized around four statements.
+(i)~For a single control channel the exact Pontryagin optimum is
+$w^\star(t)=\tfrac{1}{2\Ttwo}\operatorname{sech}\!\big((T-t)/\Ttwo\big)$,
+giving a signal $x(T)/\eps=\tfrac12(1-e^{-2T/\Ttwo})\to\tfrac12$ for any
+coherence time, with a Runge--Kutta certificate accurate to $\sim5\times10^{-11}$.
+(ii)~For three control channels the universal ceiling is
+$\|\dvec\|\le\tfrac{1}{\sqrt2}\sqrt{1-r(T)^4}\le 0.707107$, and a
+GRAPE-optimized protocol reaches $0.557891$---all in the dimensionless units of
+$\eps$ fixed below---and the gain is $+11.6\%$ over the
+one-dimensional bound and $+51.6\%$ over free decay; a \emph{bootstrap tax}
+shows the ceiling is never attained.
+(iii)~For the two-ensemble contrast protocol we prove that the free $\pm45^\circ$
+signal, $\Delta_{\mathrm{free}}(\alpha)=2(1+\alpha)^{-(1+1/\alpha)}$, is a
+\emph{strict local maximum} for every one-dimensional control at $\Tone=\infty$;
+the associated instability operator $K_T$ has top eigenvalue $0.7388<1$ at
+$T=\Ttwo$, so no weak drive improves the passively optimal protocol, and free
+$\pm45^\circ$ captures more than $99\%$ of the true optimum.
+(iv)~An \emph{isotropy theorem} shows that at $\Tone=\Ttwo$ no three-dimensional
+control can beat the free $\pm45^\circ$ contrast bound of $\tfrac12$
+(i.e.\ $\tfrac12\eps\Ttwo$ physical), which the free protocol saturates exactly; the advantage of active control over
+the free two-ensemble protocol exists \emph{only} for $\Tone>\Ttwo$.
+We close with detection-scaling laws $\eps_{\min}\sim10.4/(\Ttwo\sqrt N)$
+(single ensemble) and $\sim6.8/(\Ttwo\sqrt N)$ (contrast), a Schr\"odinger--Newton
+nanosphere reach table, and a fully explicit numerical-integrity audit.
+\end{abstract}
+
+\footnotetext{This is independent research. It has not been peer-reviewed.
+All numerical results are reproduced by the scripts in
+\texttt{code/verification/}; see the script map in Appendix~\ref{app:scripts}
+and the companion paper \texttt{papers/01-open-ctc-thermodynamics} of the
+repository \url{https://github.com/metaforismo/open-ctc-physics}.}
+
+\tableofcontents
+
+\section{Introduction}
+
+\subsection{Why deterministic nonlinearities are the sharpest test of quantum mechanics}
+
+Quantum mechanics is rigidly linear: the Schr\"odinger equation is a linear
+evolution, and all apparent nonlinearity (measurement, collapse) is deferred to
+a stochastic, state-dependent rule. Yet this rigidity is an assumption, not a
+theorem. Weinberg asked in 1989 what happens if one adds the most general
+deterministic, state-dependent term that preserves the homogeneity of a
+projective ray \cite{Weinberg1,Weinberg2}. Semiclassical gravity, in which the
+matter stress--energy operator is replaced by its expectation value in Einstein's
+equations, likewise induces an effective nonlinear master equation
+\cite{Schrodinger,MollerRosenfeld,DeWitt}, and the gravity-related collapse
+programs of Di\'osi and Penrose \cite{Diosi,Penrose} provide further
+phenomenological motivation. The essential point is that these are
+\emph{testable}, and the test does not require exotic cosmology: a tiny
+deterministic nonlinearity acting on a two-level probe produces a coherent
+signal that, in principle, is detectable.
+
+The reason the search is not trivial is deep. Gisin \cite{Gisin} and
+independently Polchinski \cite{Polchinski} proved that \emph{any} deterministic
+nonlinear evolution violates the no-signaling theorem. The mechanism is
+decomposition-dependence: the evolution of a mixture is not the mixture of the
+evolutions, because a deterministic nonlinear map acts differently on different
+decompositions of the same density matrix. If two distant observers share
+entanglement, a local nonlinear operation can be used to extract
+decomposition-dependent information and thereby signal superluminally. This is
+not merely a formal blemish; it is the reason a nonlinear term of the Weinberg or
+Schr\"odinger--Newton type, if it exists, must be accompanied by either a
+regulator (a new cutoff scale) or a mechanism suppressing the no-signaling
+violation at the level of the effect size. The practical consequence for us is
+positive: the very quantity that is forbidden---the decomposition-sensitive
+part of the evolution---is exactly what a laboratory experiment must look for,
+because it is the part a linear theory cannot fake. Our task here is to find how
+\emph{large} that signal can be made before decoherence destroys it.
+
+A superluminal channel is, by a Lorentz transformation, a channel into the past,
+so the search for deterministic nonlinearities is also the laboratory face of
+the programme of information transfer along closed timelike curves, whose
+mathematical consistency rests on the self-consistency and post-selected
+formulations \cite{MorrisThorne,Hawking,Deutsch,Lloyd2010,Lloyd2011,Svetlichny};
+its modern analogues are quantum-simulated post-selected circuits
+\cite{PCTCmetrology} and open-system constructions subject to strict
+thermodynamic constraints \cite{Gavassino}, developed in the companion paper of
+this repository \texttt{papers/01-open-ctc-thermodynamics}.
+
+\subsection{The detection strategy: ensemble splitting and the decoherence bottleneck}
+
+The probe is a two-level system described by a Bloch vector $\rvec$, and the
+putative nonlinearity is a deterministic rotation whose generator depends on the
+state itself. The central object is the \emph{ensemble splitting}: prepare two
+copies of the probe in antipodal states $+\rvec_0$ and $-\rvec_0$ and evolve both
+under the same protocol. A linear (even under $\rvec\mapsto-\rvec$) evolution
+maps the pair to another exact antipodal pair, so the pair carries no
+state-dependent information. The nonlinearity, being \emph{odd} in the
+generator, drives the two branches apart: their half-difference
+$\dvec(t)=\tfrac12\big(\rvec_+(t)+\rvec_-(t)\big)$, equivalently the displacement
+of each branch from its own antipode, grows linearly in the nonlinearity strength
+$\eps$ and is the irreducible, linear-theory-forbidden signal. To first order in
+$\eps$ it obeys a \emph{linear} equation with a \emph{quadratic} source, which is
+what makes the problem solvable.
+
+Against this signal stands decoherence. A generic dephasing rate
+$\gamma=1/\Ttwo$ shrinks the Bloch vector and suppresses the very coherences the
+signal needs; the ratio $\alpha=\Ttwo/\Tone$ parametrizes anisotropic relaxation
+(pure dephasing is $\alpha\to0$, fully isotropic noise is $\alpha=1$). The
+question is therefore a control-theoretic one: \emph{given a coherence budget
+$\Ttwo$ and a control field of bounded or unbounded strength in one, two, or
+three directions, what is the largest ensemble splitting that can be sustained?}
+We answer this question exactly in one dimension, sharply in three dimensions,
+and constructively for the practically important two-ensemble contrast protocol
+that is robust against the dominant systematic errors.
+
+\subsection{Summary of main results}
+
+We number the results as they will be used.
+
+\begin{enumerate}
+\item[\textbf{R1}]
+  \emph{Ideal separatrix.} At the resonant drive $w=\eps/2$ and without
+  decoherence the nonlinear Bloch trajectory admits the exact closed form
+  $x(t)=\tanh^2(\eps t)$ along the separatrix, verified by fourth-order
+  Runge--Kutta to $2.37\times10^{-14}$ (Section~\ref{sec:1d}, Eq.~\eqref{eq:sepa}).
+\item[\textbf{R2}]
+  \emph{Exact one-dimensional Pontryagin optimum.} For a single control channel
+  the optimal control is
+  $w^\star(t)=\tfrac{1}{2\Ttwo}\operatorname{sech}\!\big((T-t)/\Ttwo\big)$,
+  and the single-ensemble signal reaches
+  $x(T)/\eps=\tfrac12\big(1-e^{-2T/\Ttwo}\big)\to\tfrac12$, independent of
+  $\Ttwo$ in units of the run time; the RK4 certificate agrees to
+  $\sim5\times10^{-11}$ (Theorem~\ref{thm:pontryagin}).
+\item[\textbf{R3}]
+  \emph{Universal three-dimensional ceiling.}
+  For pure dephasing, any three-dimensional control satisfies
+  $\|\dvec(T)\|\le\tfrac{1}{\sqrt2}\sqrt{1-r(T)^4}\le\tfrac{1}{\sqrt2}
+  \approx0.707107$ (dimensionless, in units of $\eps$); the bound is strict because entering its
+  saturation manifold requires a bootstrap population that no real protocol can
+  supply (Theorem~\ref{thm:ceiling}).
+\item[\textbf{R4}]
+  \emph{Three-dimensional GRAPE protocol.} An adjoint-gradient (GRAPE) optimized
+  three-dimensional protocol reaches $\|\dvec\|=0.557891$ at $T=7\Ttwo$,
+  i.e.\ $+11.6\%$ over the one-dimensional Pontryagin bound and $+51.6\%$ over
+  the free single-ensemble decay $1/e$; the value is confirmed by two independent
+  propagation engines (Section~\ref{sec:3d}).
+\item[\textbf{R5}]
+  \emph{Free two-ensemble contrast and its exact law.} The free $\pm45^\circ$
+  contrast is $\Delta_{\mathrm{free}}(\alpha)=2(1+\alpha)^{-(1+1/\alpha)}$, equal
+  to $2/e=0.735759$ at $\Tone=\infty$ and $1/2$ at $\Tone=\Ttwo$
+  (Proposition~\ref{prop:free45}).
+\item[\textbf{R6}]
+  \emph{Strict-local-maximum theorem.} At $\Tone=\infty$, the free $\pm45^\circ$
+  contrast is a strict local maximum over \emph{all} one-dimensional controls at
+  $T=\Ttwo$; the first-order correction vanishes and the second-order operator
+  $K_T$ has top eigenvalue $0.7388<1$. Instability is possible only beyond
+  $T_c=\pi/2\approx1.5708\,\Ttwo$, long after the free peak. Numerically, the
+  active optimum beats free by only $+0.64\%$, so the free protocol captures
+  $>99\%$ of the attainable contrast (Theorem~\ref{thm:localmax}).
+\item[\textbf{R7}]
+  \emph{Anisotropy (isotropy) theorem.} At $\Tone=\Ttwo$ no three-dimensional
+  control can exceed $\tfrac14$ (single ensemble) or $\tfrac12$
+  (contrast), and the free $\pm45^\circ$ protocol saturates the contrast bound at
+  $100\%$. The advantage of active three-dimensional control is thus a pure
+  anisotropy effect, present only when $\Tone>\Ttwo$ (Theorem~\ref{thm:isotropy}).
+\item[\textbf{R8}]
+  \emph{Experimental reach.} The single-ensemble strategy detects
+  $\eps\gtrsim10.4/(\Ttwo\sqrt N)$ and the passive contrast strategy detects
+  $\eps\gtrsim6.8/(\Ttwo\sqrt N)$; for a Schr\"odinger--Newton nanosphere the
+  $5\sigma$ requirements range from $N\sim5\times10^8$ at $100$~nm to $N<100$ at
+  $500$~nm (Section~\ref{sec:exp}).
+\end{enumerate}
+
+The remainder of the paper is organized as follows.
+Section~\ref{sec:model} sets up the nonlinear Bloch model, the ensemble trick, and
+the numerical methods. Section~\ref{sec:1d} derives the exact one-dimensional
+results. Section~\ref{sec:3d} proves the three-dimensional ceiling and presents
+the GRAPE protocols. Section~\ref{sec:contrast} analyzes the two-ensemble
+contrast and proves the strict-local-maximum theorem. Section~\ref{sec:aniso}
+treats anisotropic relaxation and the isotropy theorem.
+Section~\ref{sec:exp} gives experimental reach.
+Section~\ref{sec:numerics} is the numerical-integrity audit, and
+Section~\ref{sec:discussion} discusses what the limits imply. Proofs and the
+numerical script map are collected in the appendices.
+
+\section{Model and control problem}\label{sec:model}
+
+\subsection{Nonlinear Bloch equations}
+
+Consider a two-level probe with Bloch vector $\rvec=(x,y,z)\in\mathbb{R}^3$
+(standard two-level formalism~\cite{NC}),
+evolving under a three-dimensional control field
+$\Ovec(t)=(\Omega_x,\Omega_y,\Omega_z)$ and homogeneous decoherence. We write
+time in units of $\Ttwo=\gamma^{-1}$, so the dephasing rate is $\gamma=1$, and
+let $\alpha=\Ttwo/\Tone\in[0,1]$ be the anisotropy ratio (pure dephasing
+corresponds to $\alpha=0$, fully isotropic relaxation to $\alpha=1$). The
+deterministic nonlinearity is a rotation about the $z$ axis whose generator is
+proportional to the instantaneous population $z$, with dimensionless strength
+$\eps\ll1$. In components the model is
+\begin{equation}
+\begin{aligned}
+\dot x &= -2\eps\,z\,y - \gamma x,\\
+\dot y &= \phantom{-}2\eps\,z\,x - 2w(t)\,z - \gamma y,\\
+\dot z &= \phantom{-}2w(t)\,y - \alpha\gamma z,
+\end{aligned}
+\label{eq:model}
+\end{equation}
+where for the moment $w(t)=\Omega_x(t)$ is the single control channel. In vector
+form \eqref{eq:model} is
+\begin{equation}
+\dot\rvec = \Ovec(t)\times\rvec - \mathcal{D}\rvec,\qquad
+\mathcal{D}=\operatorname{diag}(1,1,\alpha),
+\qquad
+\Ovec=(w,0,0),
+\label{eq:vector}
+\end{equation}
+where the first term is the coherent control rotation and the second the
+Lindblad-type relaxation. The nonlinearity of \eqref{eq:model} is the rotation
+about the $z$ axis by the state-dependent angle $2\eps z$; equivalently, it is
+the addition to the generator of the state-dependent field $2\eps z\,\hat z$.
+This is the minimal parity-odd deformation: it changes sign under
+$\rvec\mapsto-\rvec$ in the generator while being quadratic in $\rvec$, which is
+the Weinberg form restricted to a two-level probe. The three-dimensional
+generalization keeps the full control field,
+\begin{equation}
+\dot\rvec = \Ovec(t)\times\rvec - \mathcal{D}\rvec
+\quad\text{with}\quad \Ovec=(\Omega_x,\Omega_y,\Omega_z),
+\label{eq:model3d}
+\end{equation}
+and it is \eqref{eq:model3d} that defines the ceiling in Section~\ref{sec:3d}.
+
+\subsection{The ensemble trick and the linearized $\dvec$ system}
+
+Prepare two branches from antipodal states $\pm\rvec_0$ and evolve both under the
+\emph{same} protocol $\Ovec(t)$. Write $\rvec_\pm(t)$ for the two trajectories.
+Because the coherent part of \eqref{eq:model3d} is linear and the relaxation is
+linear, the only thing that distinguishes the two branches is the nonlinear
+term, which is odd in the generator and therefore \emph{even} in the state.
+Defining the half-difference of each branch from its antipode,
+\begin{equation}
+\dvec(t) \;=\; \tfrac12\big(\rvec_+(t)+\rvec_-(t)\big),
+\label{eq:delta}
+\end{equation}
+the leading order in $\eps$ obeys the linear system
+\begin{equation}
+\dot\dvec = \Ovec(t)\times\dvec - \mathcal{D}\dvec + \mathbf{f}(t),
+\qquad \mathbf{f}(t)=2z(t)\,\big(\hat z\times\rvec(t)\big),
+\label{eq:deltasys}
+\end{equation}
+where $\rvec(t)$ is the \emph{linear} (zeroth-order) trajectory from $+\rvec_0$
+and $z(t)$ its third component. In components,
+\begin{equation}
+\mathbf{f} = \big(-2z\,y,\;2z\,x,\;0\big).
+\label{eq:f}
+\end{equation}
+Equation~\eqref{eq:deltasys} is the precise statement of the ensemble trick: the
+nonlinear response is a \emph{linear} response driven by a source that is
+\emph{quadratic} in the linear trajectory.
+
+\medskip
+\noindent\emph{Convention.} Time is measured in units of $\Ttwo$, and $\dvec$
+denotes the ensemble splitting \emph{per unit nonlinearity}, i.e.\ the physical
+splitting divided by $\eps$; equivalently, $\dvec$ obeys \eqref{eq:deltasys} with
+a unit-strength source as written. Every numerical signal quoted in this paper
+($0.557891$, $2/e$, $\ldots$) is the dimensionless norm $\|\dvec\|$, and the
+corresponding physical displacement of the Bloch vector is $\eps\,\|\dvec\|$.
+Throughout, a bound $\|\dvec\|\le c$ is therefore the dimensionless statement
+$c\,\eps$ on the physical splitting; restoring units by $\Ttwo=1\to\Ttwo$ gives
+the laboratory reading $c\,\eps\Ttwo$. This convention makes all protocol
+comparisons (free, Pontryagin, GRAPE) directly commensurable.
+
+Two observables are of interest.
+\begin{definition}[Single-ensemble signal $P_1$]
+The \emph{single-ensemble signal} is $P_1=\|\dvec(T)\|/\eps$ for an input pair
+$+\rvec_0,-\rvec_0$. It measures the coherent amplification of one prepared
+ensemble.
+\end{definition}
+\begin{definition}[Two-ensemble contrast $P_2$]
+Given two input pairs with states $\rvec_{0}^{(a)}$ and $\rvec_{0}^{(b)}$ (for
+instance the two orthogonal $\pm45^\circ$ bases, or the $z$ and $x$ axes), the
+\emph{two-ensemble contrast} is
+$P_2=\big\|\dvec^{(a)}(T)-\dvec^{(b)}(T)\big\|/\eps$. Because a common-mode
+systematic error cancels in the difference, $P_2$ is the experimentally robust
+observable.
+\end{definition}
+
+\subsection{Numerics}
+
+All headline numbers are produced by a scalar-engine forward model using
+fourth-order Runge--Kutta (RK4) integration of \eqref{eq:model3d} and
+\eqref{eq:deltasys}, with \emph{two RK4 substeps per control interval} and
+nonlinearity strength $\eps=10^{-5}$; the control is discretized on
+$N=100$--$300$ intervals and optimized by GRAPE with an adjoint (backward)
+gradient. The adjoint gradient was validated against finite differences on the
+scalar engine, with maximal discrepancy $4.20\times10^{-5}$. The nonlinear
+propagation is a two-branch evolution seeded at $\pm\rvec_0$, followed by the
+half-difference \eqref{eq:delta}. Unless stated otherwise, all reported
+optimizer values are the \emph{nonlinear} RK4 values; linearized optimizer values
+are quoted only alongside their nonlinear counterparts.
+
+\section{Exact one-dimensional control theory}\label{sec:1d}
+
+We first solve the problem with a single control channel $w(t)$ in
+\eqref{eq:model}. The result is a complete, closed-form optimal-control theory
+with exact certificates.
+
+\subsection{The ideal separatrix}
+
+Set $\alpha=0$, $\gamma=0$ (no decoherence) and the resonant drive $w=\eps/2$.
+Then the nonlinear Bloch equations admit the exact separatrix solution
+\begin{equation}
+x(t)=\tanh^2(\eps t),\qquad
+y(t)=\tanh(\eps t)\operatorname{sech}(\eps t),\qquad
+z(t)=-\operatorname{sech}(\eps t),
+\label{eq:sepa}
+\end{equation}
+whose initial condition is the south pole $\rvec(0)=(0,0,-1)$. One verifies
+\eqref{eq:sepa} directly by differentiation:
+\begin{equation*}
+\dot x=2\eps\tanh(\eps t)\operatorname{sech}^2(\eps t)=-2\eps z y,\qquad
+z y=-\operatorname{sech}^2(\eps t)\tanh(\eps t)=-\tfrac{1}{2\eps}\dot x,
+\end{equation*}
+with the $y,z$ equations closing through $\dot z=\eps y$. The trajectory is the boundary
+between the two nonlinear fixed points, whence its name. An RK4 integration of
+\eqref{eq:model} along $t\in[0,4/\eps]$ reproduces \eqref{eq:sepa} with maximal
+absolute error $2.37\times10^{-14}$, and $x(4/\eps)=0.998659$. This is the
+signal a perfectly coherent, perfectly resonant probe would deliver: full
+polarization transfer, $x\to1$, driven purely by the nonlinearity.
+
+\subsection{Exact Pontryagin control}
+
+Decoherence changes the problem from ``how fast can the nonlinearity transfer
+polarization'' to ``how much of the transfer survives.'' We now derive the exact
+optimal control (a standard application of Pontryagin's maximum principle
+\cite{Pontryagin}).
+
+\paragraph{Polar reduction.}
+Work in the $y$--$z$ plane in which the control rotates: $\Ovec=(w,0,0)$ and
+$\rvec(0)=(0,0,1)$ for the single-ensemble input along $z$. Write
+\begin{equation}
+z=r\cos\theta,\qquad y=-r\sin\theta,
+\label{eq:polar}
+\end{equation}
+so that $r^2=y^2+z^2$ and $\theta$ is the angle of the transverse Bloch vector.
+For pure dephasing $\alpha=0$ the transverse norm evolves autonomously,
+\begin{equation}
+\frac{\dd}{\dd t}r^2=-2\gamma\,r^2\sin^2\theta,
+\qquad
+r^2(t)=\exp\!\Big(-2\gamma\!\int_0^t\sin^2\theta(s)\,\dd s\Big),
+\label{eq:r2}
+\end{equation}
+because the $w$-dependent terms cancel in $r^2$, leaving only the $y$-damping
+weighted by $\sin^2\theta$. The single-ensemble signal is driven by the $x$-component
+of the source \eqref{eq:f}, $f_x=-2zy=2r^2\sin\theta\cos\theta=r^2\sin2\theta$, so
+\begin{equation}
+\frac{x(T)}{\eps}
+=\int_0^T e^{-\gamma(T-t)}\,r^2(t)\,\sin2\theta(t)\,\dd t
+=\int_0^T e^{-\gamma(T-t)}A(t)\sin2\theta(t)\,\dd t,
+\label{eq:functional}
+\end{equation}
+where $A(t)=r^2(t)=\exp(-2\gamma\int_0^t\sin^2\theta)$ is the transverse survival
+and the outer factor $e^{-\gamma(T-t)}$ is the free decay of the $x$ component
+itself. Since the only control is $w(t)$ and $\theta$ is driven by it, we may
+equivalently regard the bounded quantity
+\begin{equation}
+v(t)=\sin^2\theta(t)\in[0,1]
+\label{eq:v}
+\end{equation}
+as the control variable, with the survival dynamics
+\begin{equation}
+\dot A=-2\gamma\,v\,A,\qquad A(0)=1,
+\label{eq:A}
+\end{equation}
+and the payoff
+\begin{equation}
+J[v]=\int_0^T e^{-\gamma(T-t)}\,A(t)\,\sqrt{v(t)\big(1-v(t)\big)}\;\cdot 2\,\dd t .
+\label{eq:J}
+\end{equation}
+Equation~\eqref{eq:J} is a scalar optimal-control problem: one state $A$, one
+bounded control $v$, payoff linear in $A$.
+
+\begin{theorem}[Exact one-dimensional Pontryagin optimum]\label{thm:pontryagin}
+For pure dephasing $\alpha=0$ and a single control channel, the optimal control
+of \eqref{eq:J} is
+\begin{equation}
+w^\star(t)=\frac{1}{2\Ttwo}\operatorname{sech}\!\Big(\frac{T-t}{\Ttwo}\Big),
+\qquad \gamma=1/\Ttwo,
+\label{eq:sech}
+\end{equation}
+in the sense that the resulting single-ensemble signal is
+\begin{equation}
+\frac{x(T)}{\eps}=\frac{1}{2}\Big(1-e^{-2T/\Ttwo}\Big)
+\;\xrightarrow[\;T\to\infty\;]{}\;\frac12 .
+\label{eq:pontryaginvalue}
+\end{equation}
+In particular the amplification of a single control channel is bounded by
+$\tfrac12$ in the units of \eqref{eq:pontryaginvalue} (i.e.\ $\tfrac12\eps$ of
+Bloch-vector displacement at $\Ttwo=1$, or $\tfrac12\eps\Ttwo$ in laboratory
+units) for all run times.
+\end{theorem}
+
+The control \eqref{eq:sech} is a smooth interior (singular) arc: it is largest
+at the end of the protocol, $w^\star(T)=1/(2\Ttwo)$, and small early on, when the
+transverse coherence must be preserved rather than spent. The costate condition
+that selects it is derived in Appendix~\ref{app:pontryagin}; economically, the
+Hamiltonian
+\begin{equation}
+H=e^{-\gamma(T-t)}A\sqrt{v(1-v)}\,2-2\gamma v A\,\lambda_A
+\label{eq:Ham}
+\end{equation}
+has a stationary point in the interior of $v\in(0,1)$, and the costate
+$\lambda_A$ integrates to the $\operatorname{sech}$ profile \eqref{eq:sech}. The
+optimal $v$ varies smoothly and vanishes smoothly at $t=T$; the corresponding
+$\theta$ trajectory spends its coherence budget uniformly, and the payoff
+\eqref{eq:J} evaluates in closed form to \eqref{eq:pontryaginvalue}.
+
+\begin{remark}
+The value $\tfrac12$ is the optimal amplification of a single control channel and
+serves as the reference against which three-dimensional control is measured in
+Section~\ref{sec:3d}.
+\end{remark}
+
+\paragraph{RK4 certificate.}
+Table~\ref{tab:pontryagin} integrates the exact nonlinear equations
+\eqref{eq:model} under the control \eqref{eq:sech} with RK4 (two substeps) and
+compares $x(T)/\eps$ with the closed form \eqref{eq:pontryaginvalue}. The
+relative errors are at the $5\times10^{-11}$ level, limited by the finite
+nonlinearity $\eps=10^{-5}$ and by the discretization of the smooth control.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{cccc}
+\toprule
+$T/\Ttwo$ & RK4 $x(T)/\eps$ & exact $\tfrac12(1-e^{-2T/\Ttwo})$ & rel.\ error\\
+\midrule
+0.5 & 0.31606028 & 0.3160602794 & $5\times10^{-11}$\\
+1.0 & 0.43233236 & 0.4323323584 & $9\times10^{-11}$\\
+2.0 & 0.49084218 & 0.4908421806 & $5\times10^{-11}$\\
+4.0 & 0.49983227 & 0.4998322687 & $6\times10^{-11}$\\
+\bottomrule
+\end{tabular}
+\caption{Exact Pontryagin control \eqref{eq:sech}: RK4 certificate against the
+closed form \eqref{eq:pontryaginvalue}.}
+\label{tab:pontryagin}
+\end{table}
+
+\subsection{Zeno-detuned constant-drive pumping in population readout}
+
+A protocol that is far easier to implement in the laboratory replaces the smooth
+control \eqref{eq:sech} by a constant drive $w$ with a constant detuning
+$\Delta$ and reads out the population $\langle\sigma_z\rangle$ rather than the
+coherence $x$. In the saturated (Zeno) regime the population response of the
+ensemble pair is
+\begin{equation}
+\delta_z(t)=-\frac{8\,\Delta\Ttwo}{1+4\Delta^2\Ttwo^2}\,
+\eps\Ttwo\,\big(e^{-\Gamma t}-e^{-2\Gamma t}\big),
+\qquad
+\Gamma=\frac{4w^2}{1+4\Delta^2},
+\label{eq:zeno}
+\end{equation}
+with maximum at
+\begin{equation}
+t^\star=\frac{\ln2}{2\,w^2\,\Ttwo}.
+\label{eq:tstar}
+\end{equation}
+The amplitude scales as $8\Delta\Ttwo/(1+4\Delta^2\Ttwo^2)$, maximal at
+$\Delta=1/(2\Ttwo)$, and the growth rate $\Gamma\propto w^2$ is quadratic in the
+drive---the hallmark of a Zeno-suppressed, detuning-assisted transfer. A full RK4
+certificate with $\Delta=0.5/\Ttwo$, $w=0.04/\Ttwo$ reaches
+$|\delta_z|_{\max}=0.499204$ at $t^\star=217.6\,\Ttwo$, i.e.\ essentially the same
+optimal $0.5$ as the smooth Pontryagin control but with a trivial constant drive.
+The same control applied to the $\pm45^\circ$ input gives only $0.000397$: the
+protocol is specific to the population readout and to the $z$-axis preparation.
+
+A fine-grid \emph{global} sweep of the constant-drive protocol over $(w,\Delta)$
+gives a best single-ensemble signal
+\begin{equation}
+\max_{w,\Delta}\|\dvec_{EZ}\|=0.501882 \quad (w=0.350,\ \Delta=0.500),
+\label{eq:sweep1}
+\end{equation}
+and a best two-ensemble contrast
+\begin{equation}
+\max_{w,\Delta}\|\dvec_{EZ}-\dvec_{EX}\|=0.555622 \quad (w=0.700,\ \Delta=1.200),
+\label{eq:sweep2}
+\end{equation}
+computed with the scalar engine. The contrast exceeds the single-ensemble value
+because in the detuned regime the source \eqref{eq:f} for the $x$-axis input
+points \emph{opposite} to that for the $z$-axis input, so the difference
+\eqref{eq:sweep2} adds two signals of the same magnitude but opposite sign---a
+geometric enhancement that is the mechanism behind the contrast protocol of
+Section~\ref{sec:contrast}.
+
+\subsection{Strong-drive secular limit and the magic angle}
+
+When the drive and detuning are strong, $\Omega=2\sqrt{w^2+\Delta^2}\gg\gamma$,
+and the protocol is analyzed in the secular (rotating-wave) approximation. With
+$x=\sin^2\alpha$, $\tan\alpha=w/\Delta$, the maximal population contrast is
+\begin{equation}
+|\delta_2|_{\max}(x)=\frac{2\sqrt{x(1-x)}\,\big|2-3x\big|}{2+x}
+\Big(\frac{2-x}{2+x}\Big)^{\!(2-x)/(2x)}\eps\Ttwo .
+\label{eq:secular}
+\end{equation}
+The global maximum of the constant-drive protocol in this limit is
+$\approx0.20\,\eps\Ttwo$ near $x\approx0.24$: large detuning is counterproductive
+because the constant-drive optimum sits at $\Omega=O(\gamma)=O(1/\Ttwo)$, and
+eq.~\eqref{eq:secular} shows the signal dying as $x\to1$. The most striking
+feature of \eqref{eq:secular} is its multiplicative factor $|2-3x|$, which
+vanishes at
+\begin{equation}
+3\cos^2\!\alpha-1=0\iff \sin^2\alpha=\frac23,\qquad
+\alpha=54.74^\circ,\qquad w=\sqrt2\,\Delta .
+\label{eq:magic}
+\end{equation}
+At this \emph{magic angle} the nonlinearity is cancelled to first order: the two
+branches see effective fields whose state-dependent parts are equal and opposite
+and cancel exactly in the contrast. Table~\ref{tab:secular} confirms the
+cancellation and the secular formula at $\Omega=40$.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ccc}
+\toprule
+$x=\sin^2\alpha$ & numeric $|\delta_2|_{\max}$ & secular \eqref{eq:secular}\\
+\midrule
+0.25 & 0.21000 & 0.19964\\
+$2/3$ (magic) & 0.03150 & 0.00000\\
+0.85 & 0.08032 & 0.07459\\
+\bottomrule
+\end{tabular}
+\caption{Strong-drive secular contrast at $\Omega=40$: numeric values and the
+secular formula \eqref{eq:secular}. The magic angle $x=2/3$ is a first-order
+null of the nonlinearity; the residual $0.03150$ is the second-order remainder.}
+\label{tab:secular}
+\end{table}
+
+The sign inversion responsible for the contrast enhancement
+\eqref{eq:sweep2} is visible here as well: for the $E_X$ ensemble the signal
+$\dvec$ points opposite to that of the $E_Z$ ensemble in the detuned regime,
+which is why contrasts can exceed single-ensemble signals.
+
+\section{Three-dimensional control: ceiling, bootstrap tax, and GRAPE}\label{sec:3d}
+
+Opening all three control channels $\Ovec(t)=(\Omega_x,\Omega_y,\Omega_z)$
+enlarges the reachable set dramatically. We first prove a universal ceiling, then
+show why it cannot be attained, and finally exhibit a protocol that approaches it.
+
+\subsection{The universal ceiling}
+
+\begin{theorem}[Three-dimensional ceiling]\label{thm:ceiling}
+For pure dephasing ($\alpha=0$) and \emph{any} three-dimensional control
+$\Ovec(t)$, the ensemble splitting \eqref{eq:delta} satisfies
+\begin{equation}
+\|\dvec(T)\|\;\le\;\frac{1}{\sqrt2}\sqrt{1-r(T)^4}\;\le\;
+\frac{1}{\sqrt2}\;\approx\;0.707107
+\label{eq:ceiling}
+\end{equation}
+(dimensionless, in units of $\eps$; equivalently a physical splitting
+$\le0.707107\,\eps\Ttwo$), where $r(T)=\|\rvec(T)\|$ is the surviving
+Bloch-vector norm of the linear trajectory.
+\end{theorem}
+
+\begin{proof}
+Let $S=\tfrac12\|\dvec\|^2$ and let $\mathbf b=(\delta_x,\delta_y)$,
+$\mathbf a=(r_x,r_y)$ be the transverse parts of $\dvec$ and $\rvec$. The
+control rotation is orthogonal to $\dvec$, so it drops out of
+$\dvec\cdot\dot\dvec$; with pure dephasing $\mathcal{D}=\operatorname{diag}(1,1,0)$,
+\begin{equation}
+\dot S=-\big(\delta_x^2+\delta_y^2\big)+2z\,(\rvec\times\dvec)_z=-|\mathbf b|^2+2z\,\mathbf a^\perp\!\cdot\mathbf b,
+\label{eq:Sdot}
+\end{equation}
+where $\mathbf a^\perp=(-a_y,a_x)$ obeys $|\mathbf a^\perp|=|\mathbf a|$ and we
+used $\dvec\cdot\mathbf f=2z(\rvec\times\dvec)_z=2z\,\mathbf a^\perp\cdot\mathbf b$.
+Completing the square in $\mathbf b$,
+\begin{equation}
+\dot S=-\big|\mathbf b-z\,\mathbf a^\perp\big|^2+z^2|\mathbf a|^2\le z^2|\mathbf a|^2\le r^2|\mathbf a|^2 .
+\end{equation}
+Now the linear norm satisfies $\frac{\dd}{\dd t}r^2=-2|\mathbf a|^2$ (only the
+transverse components decay for $\alpha=0$), so with
+$g(t)=\tfrac12\big(1-r(t)^4\big)$ one has $\dot g=2r^2|\mathbf a|^2$. Hence
+$\dot S\le\tfrac12\dot g$. Integrating from $\dvec(0)=0$, $r(0)=1$ (a pure input
+state), where $S(0)=g(0)=0$, gives
+$S(T)\le\tfrac12g(T)=\tfrac14(1-r(T)^4)$, i.e.\
+$\|\dvec(T)\|^2\le\tfrac12(1-r(T)^4)$. Since $r(T)\le1$, the second inequality
+follows. The identical computation is reproduced in Appendix~\ref{app:ceiling}.
+\end{proof}
+
+The ceiling is the statement that the nonlinearity can at best transfer half of
+the \emph{available} order parameter $\sqrt{1-r^4}$ into the ensemble splitting,
+and that the surviving norm $r(T)\le e^{-\gamma T/\Ttwo}\to0$ makes the ceiling
+approach $1/\sqrt2\,\eps\Ttwo$ in the long-time limit. It is a hard bound: no
+protocol in three dimensions can exceed it.
+
+\subsection{The bootstrap tax: why the ceiling is strict}
+
+The ceiling \eqref{eq:ceiling} is saturated only inside a codimension-one
+\emph{saturation manifold} where the completion of squares is tight, i.e.\ where
+the source term aligns perfectly with the available displacement. Entering that
+manifold with pure dephasing requires a nonzero initial population of the
+splitting,
+\begin{equation}
+u_0=\sqrt{1.25}-1\approx0.118,
+\qquad \delta_z\approx0.344\ \text{at}\ r=1 .
+\label{eq:bootstrap}
+\end{equation}
+But the splitting starts at exactly zero, $\dvec(0)=0$, because the two branches
+are antipodal. There is therefore an unavoidable \emph{bootstrap tax}: the
+protocol must first build up a splitting of order $0.118$ before it can ride the
+saturation manifold, and this build-up is itself dissipative. Consequently the
+true three-dimensional supremum $C^\star$ satisfies
+\begin{equation}
+0.546\ldots \;<\; C^\star \;<\; \frac{1}{\sqrt2}\approx0.7071 ,
+\label{eq:Cstar}
+\end{equation}
+strictly inside the ceiling. This is exactly what the numerical optimizer finds.
+
+\subsection{GRAPE three-dimensional protocols}
+
+We optimize \eqref{eq:model3d} with the GRAPE adjoint-gradient method
+\cite{GRAPE} on all
+three channels simultaneously. The results, all \emph{nonlinear RK4} values
+unless noted, are:
+
+\begin{itemize}
+\item \textbf{Single ensemble $P_1$, best value.} $\|\dvec\|=0.557891$
+  at $T=7\Ttwo$. The two independent propagation engines agree:
+  linearized optimizer value $0.557854$ versus nonlinear RK4 value $0.557891$,
+  a gap of $3.7\times10^{-5}$.
+\item \textbf{$P_1$ at shorter times.} $T=4\Ttwo$: $0.546245$ (lab-frame RK4
+  verification $0.546250$); $T=2.5\Ttwo$: $0.519377$ (RK4 $0.519388$).
+\item \textbf{Significance.} The best three-dimensional value exceeds the exact
+  one-dimensional Pontryagin bound $0.500$ by $+11.6\%$, and the free
+  single-ensemble decay $1/e=0.367879$ by $+51.6\%$.
+\end{itemize}
+
+The three-dimensional advantage is thus real and substantial, and it lives
+entirely in the short- to intermediate-time regime where the surviving norm is
+still appreciable. It is a coherent, multi-axis refocusing that keeps the source
+\eqref{eq:f} aligned with the growing splitting for longer than any single-axis
+protocol can.
+
+\begin{remark}[Consistency with the ceiling]
+The optimizer value $0.557891$ lies inside the interval \eqref{eq:Cstar}, as
+required: it is above the one-dimensional bound but strictly below the
+$0.7071$ ceiling, and the bootstrap-tax argument explains the gap.
+\end{remark}
+
+\section{Two-ensemble contrast and the strict-local-maximum theorem}\label{sec:contrast}
+
+The single-ensemble protocols require exotic multi-axis control and a precisely
+known input state. A far more practical observable is the \emph{contrast} between
+two input ensembles, which cancels common-mode errors. We analyze it exactly.
+
+\subsection{The free $\pm45^\circ$ contrast}
+
+Take the two input states
+\begin{equation}
+\mathbf n_\pm=\frac{1}{\sqrt2}\big(\pm1,0,1\big),
+\end{equation}
+the two $\pm45^\circ$ states in the $x$--$z$ plane. With zero drive their
+encodings $z(t),y(t)$ decay independently, and the ensemble-trick source
+\eqref{eq:f} can be integrated exactly. The result is a clean one-parameter law.
+
+\begin{proposition}[Free $\pm45^\circ$ contrast]\label{prop:free45}
+For the two $\pm45^\circ$ inputs and zero control, the free two-ensemble contrast
+is
+\begin{equation}
+\Delta_{\mathrm{free}}(\alpha)=2\,(1+\alpha)^{-(1+1/\alpha)} ,
+\qquad \alpha=\frac{\Ttwo}{\Tone}\in[0,1],
+\label{eq:free45}
+\end{equation}
+with peak at $t=\ln(1+\alpha)/\alpha$ and values
+\begin{equation}
+\begin{aligned}
+\alpha=0:\ &\frac{2}{e}=0.73575888;\quad
+0.05:\ 0.71788473;\quad
+0.20:\ 0.66979595;\\
+0.50:\ &\frac{16}{27}=0.59259259;\quad
+1.00:\ 0.50000000 .
+\end{aligned}
+\label{eq:free45table}
+\end{equation}
+The single-ensemble free $\pm45^\circ$ value at $\alpha=0$ is $1/e=0.367879$,
+exactly half of the contrast at $\alpha=0$, a reflection of the factor-two
+coherent addition of the two ensembles.
+\end{proposition}
+
+The contrast \eqref{eq:free45} is \emph{larger} than any free single-ensemble
+signal and, as we now show, it is almost optimal even among actively controlled
+protocols.
+
+\subsection{Reduction to the $K_T$ operator and the first-order cancellation}
+
+Consider a one-dimensional control $\Omega_y(t)$ driving rotations in the
+$x$--$z$ plane---the geometry that couples the free $\pm45^\circ$ contrast to the
+control. Because both input ensembles and both branches are evolved with the
+same control, the contrast can be written as a bilinear form
+\begin{equation}
+B(t)=M\,J\,M^{\!\top},\qquad
+J=\begin{pmatrix}0&-1\\1&0\end{pmatrix},
+\label{eq:B}
+\end{equation}
+with $M(t)$ the fundamental matrix of the transverse (coherence--population)
+$2\times2$ dynamics. Expanding the contrast around the free optimum, the
+\emph{first-order} correction in the control vanishes identically,
+\begin{equation}
+D_y^{(1)}(T)=0 ,
+\label{eq:firstorder}
+\end{equation}
+a cancellation that follows from the exchange symmetry of the two $\pm45^\circ$
+ensembles. The control can therefore only act at \emph{second} order:
+\begin{equation}
+D_y^{(2)}(T)=-4\,e^{-T}\,\big\langle g,\,(I-K_T)\,g\big\rangle,
+\label{eq:secondorder}
+\end{equation}
+where $g(t)=e^{t}f(t)$ is the boosted source and $K_T$ is the integral operator
+with Green kernel
+\begin{equation}
+K_T(t,\tau)=e^{-|t-\tau|},\qquad t,\tau\in[0,T].
+\label{eq:green}
+\end{equation}
+
+\begin{lemma}[Spectrum of $K_T$]\label{lem:spectrum}
+The eigenfunctions of $K_T$ solve
+\begin{equation}
+(K_T g)''=K_T g-2g,
+\qquad
+g'(0)=g(0),\qquad g'(T)=-g(T),
+\label{eq:keig}
+\end{equation}
+and its largest eigenvalue is
+\begin{equation}
+\lambda_{\max}(T)=\frac{2}{1+k^2},
+\label{eq:lammax}
+\end{equation}
+where $k$ is the smallest positive root of
+\begin{equation}
+k\tan\!\Big(\frac{kT}{2}\Big)=1 .
+\label{eq:kroot}
+\end{equation}
+\end{lemma}
+
+The operator $K_T$ is the exact linear response kernel of the free contrast to a
+weak control; whether a weak control \emph{helps} or \emph{hurts} is decided by
+whether $K_T$ exceeds the identity on the relevant subspace. At $T=\Ttwo=1$ the
+root is $k=1.30654$ and
+\begin{equation}
+\lambda_{\max}(1)=0.7388<1 .
+\label{eq:lam1}
+\end{equation}
+
+\begin{theorem}[Free $\pm45^\circ$ is a strict local maximum]\label{thm:localmax}
+At $\Tone=\infty$ ($\alpha=0$) and $T=\Ttwo$, the free $\pm45^\circ$ contrast
+\eqref{eq:free45} is a strict local maximum over \emph{all} one-dimensional
+controls $\Omega_y(t)$ in the $x$--$z$ plane. The second-order form
+\eqref{eq:secondorder} is strictly negative for every nonzero source $g$:
+\begin{equation}
+D_y^{(2)}(1)\le-\frac{1.045}{e}\,\|g\|_2^2<0 .
+\end{equation}
+Instability (the possibility of a control that beats free to second order)
+can appear only at
+\begin{equation}
+T_c=\frac{\pi}{2}\Ttwo\approx1.5708\,\Ttwo,
+\end{equation}
+where $\lambda_{\max}(T_c)=1$, long after the free contrast has already decayed
+from its peak.
+\end{theorem}
+
+\begin{proof}
+The first-order term vanishes by \eqref{eq:firstorder}. For the second order,
+\eqref{eq:secondorder} shows that $D_y^{(2)}$ is negative whenever
+$K_T\le I$ on the boosted source space, which holds iff
+$\lambda_{\max}(T)<1$. By Lemma~\ref{lem:spectrum},
+$\lambda_{\max}(1)=0.7388<1$, and $\lambda_{\max}$ is increasing in $T$,
+crossing $1$ only at the smallest $T$ with $k(T)=0$, i.e.\ $T_c=\pi/2$.
+Evaluating \eqref{eq:secondorder} at $T=1$ with
+$1-\lambda_{\max}(1)=0.2612$ gives the stated negative bound. The complete
+analysis, including the eigenproblem \eqref{eq:keig} and the monotonicity of
+$\lambda_{\max}$, is in Appendix~\ref{app:KT}.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:localmax} is the reason the free two-ensemble protocol is not
+merely convenient but essentially optimal: no weak drive can improve it, and the
+regime where a drive could help lies beyond $T_c$, where the free signal has
+already fallen to $2T e^{-T}=0.653$---well below the peak.
+\end{remark}
+
+\subsection{Numerical optimization of the contrast}
+
+The analytical picture is confirmed by GRAPE optimization.
+
+\begin{itemize}
+\item \textbf{One-dimensional $\Omega_x(t)$ on $\pm45^\circ$.} Optimum
+  $0.740436$ at $T=3\Ttwo$, only $+0.64\%$ above the free value $2/e=0.735759$.
+\item \textbf{Full three-dimensional control on $\pm45^\circ$.} Optimum
+  $0.740161$ at $T=5.5\Ttwo$, again within a tenth of a percent of free.
+\item \textbf{Full three-dimensional control on $(Z,X)$.} Optimum $0.563474$;
+  the linearized value $6.288071$ is a numerical artifact of the RK2 rotation
+  instability and is superseded by the nonlinear RK4 value (Section~\ref{sec:numerics}).
+\end{itemize}
+
+The conclusion for the detection design is unambiguous: the free $\pm45^\circ$
+protocol captures more than $99\%$ of the attainable two-ensemble contrast, and
+spending control sophistication on it buys almost nothing. This is the
+\emph{opposite} of the single-ensemble case, where three-dimensional control
+buys $+11.6\%$.
+
+\subsection{When do weak drives help? The $c_2(T)$ analysis}
+
+To understand the crossover, expand the contrast for a small constant drive
+$u$. Writing $\|\dvec(T)\|^2=4T^2e^{-2T}+u_0^2\,c_2(T)$ and working to second
+order in the drive,
+\begin{equation}
+c_2(T)=4\big(1-(1+T)e^{-T}\big)^2-8Te^{-T}\big(1-2Te^{-T}-e^{-2T}\big),
+\label{eq:c2}
+\end{equation}
+with
+\begin{equation}
+c_2(1.0)=-0.10008<0,\qquad c_2(1.5)=+0.03015>0 .
+\label{eq:c2values}
+\end{equation}
+The sign change near $T\approx0.6\,\Ttwo$ is the quantitative statement of
+Theorem~\ref{thm:localmax}: for short runs a drive \emph{hurts}, for longer runs
+it \emph{helps}. The mechanism is geometric. The free transverse splitting obeys
+$D_y(t)=2t\,e^{-t}$, which exceeds the minimum-dissipation ridge $e^{-t}$ once
+$t>0.5\,\Ttwo$; at that point a weak drive can \emph{park} part of the
+non-decaying $D_y$ into the population component $D_z$, whose relaxation is
+slower by a factor $1/\alpha$, and thereby buy a small net gain. For
+$T\lesssim0.6\,\Ttwo$ the parking has not yet paid off and the drive loses. This
+is exactly the anisotropy effect made precise in Section~\ref{sec:aniso}: with a
+slowly decaying $z$-memory ($\alpha<1$) a drive can convert coherence into the
+more robust population channel.
+
+\section{Anisotropic relaxation and the isotropy theorem}\label{sec:aniso}
+
+Everything so far used pure dephasing $\alpha=0$ for the ceiling and the
+local-maximum theorem. Real probes have $\Tone$ finite, hence $\alpha>0$. The
+survival of the protocols as a function of $\alpha$ is summarized by two
+statements.
+
+\subsection{The isotropy theorem}
+
+\begin{theorem}[Isotropy at $\Tone=\Ttwo$]\label{thm:isotropy}
+At $\alpha=1$ (fully isotropic relaxation), for \emph{any} three-dimensional
+control,
+\begin{equation}
+\|\dvec\|\le\frac14\quad\text{(single ensemble)},\qquad
+\big\|\dvec^{(a)}-\dvec^{(b)}\big\|\le\frac12\quad\text{(contrast)},
+\end{equation}
+in the dimensionless units of $\eps$ (physical values $\tfrac14\eps\Ttwo$ and
+$\tfrac12\eps\Ttwo$), and the free $\pm45^\circ$ protocol saturates the contrast bound at
+$100\%$.
+\end{theorem}
+
+\begin{proof}
+At $\alpha=1$ the relaxation $\mathcal{D}=I$ is isotropic, so the linear
+trajectory norm evolves autonomously, $r(t)=e^{-t}$, independent of the control.
+Inserting $r(t)=e^{-t}$ and $\|\mathbf f\|\le r^2=e^{-2t}$ into the damped-source
+estimate for the splitting gives, for every control,
+$\|\dvec(T)\|\le\int_0^T e^{-(T-t)}e^{-2t}\dd t=e^{-T}(1-e^{-T})\le\tfrac14$.
+The contrast bound $\tfrac12$ follows from the same estimate applied to the
+difference of the two encodings, and is saturated by the free $\pm45^\circ$
+protocol, whose $\alpha=1$ value is $0.50000000$ in \eqref{eq:free45table}. The
+full proof is in Appendix~\ref{app:isotropy}.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:isotropy} is the sharpest possible statement of when active
+control pays. At $\Tone=\Ttwo$ the decoherence is isotropic, the free transverse
+and longitudinal relaxation coincide, and there is nothing to gain by moving
+population between channels. Active three-dimensional control becomes profitable
+\emph{only} when $\Tone>\Ttwo$, so that the $z$-channel is a slowly decaying
+memory \cite{Abragam}. This is a pure anisotropy effect.
+\end{remark}
+
+\subsection{Survival table}
+
+Table~\ref{tab:survival} reports the survival of the four principal protocols as
+$\alpha$ is increased from $0$ to $1$, with the run time optimized for each
+$\alpha$ by the scalar-engine GRAPE. Every row satisfies $P_2\text{-3D}\ge
+\text{Free}$, as it must, since the zero drive $\Ovec=0$ is an admissible control
+for the optimizer.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ccccc}
+\toprule
+$\alpha=\Ttwo/\Tone$ & Free $\pm45^\circ$ & $P_1$-1D$(EZ)$ & $P_1$-3D$(EZ)$ & $P_2$-3D$(\pm45^\circ)$\\
+\midrule
+0.00 & 0.73576 & 0.49977 & 0.55273 & 0.74012\\
+0.05 & 0.71788 & 0.43710 & 0.44971 & 0.71951\\
+0.20 & 0.66980 & 0.35873 & 0.36015 & 0.66982\\
+0.50 & 0.59259 & 0.29279 & 0.29536 & 0.59361\\
+1.00 & 0.50000 & 0.23370 & 0.23757 & 0.50153$^{\ast}$\\
+\bottomrule
+\end{tabular}
+\caption{Protocol survival versus anisotropy $\alpha=\Ttwo/\Tone$, run time
+optimized per $\alpha$. $^{\ast}$~The $0.50153$ entry is the \emph{linearized}
+(RK2) forward model of the optimizer; it sits $3\times10^{-3}$ above the exact
+bound $\tfrac12$ because of the RK2 rotation instability
+$|R_{\mathrm{RK2}}(i\theta)|^2=1+\theta^4/4$ (Section~\ref{sec:numerics}). The
+exact bound $0.5$ holds, and the nonlinear verification stays within it.}
+\label{tab:survival}
+\end{table}
+
+The three-dimensional advantage over the free $\pm45^\circ$ contrast, read down
+the last two columns, is $+0.003$ at $\alpha=0$ and shrinks monotonically to
+zero at $\alpha=1$: consistent with Theorem~\ref{thm:isotropy}, the advantage
+exists only for $\Tone>\Ttwo$.
+
+\section{Experimental reach}\label{sec:exp}
+
+\subsection{Detection scaling laws}
+
+Assume shot-noise-limited readout of the ensemble splitting with $N$ independent
+probes, so that the signal-to-noise ratio is $\mathrm{SNR}=\text{signal}\times
+\sqrt N$. For the single-ensemble strategy the signal reaches
+$0.482\,\eps\Ttwo$ at the operating point, and a $5\sigma$ detection requires
+\begin{equation}
+\eps_{\min}^{(P_1)}\sim\frac{5}{0.482\,\Ttwo\sqrt N}
+\sim\frac{10.4}{\Ttwo\sqrt N}.
+\label{eq:epsmin1}
+\end{equation}
+For the passive contrast protocol, whose baseline is $2/e=0.735759$, the
+requirement is weaker,
+\begin{equation}
+\eps_{\min}^{(P_2)}\sim\frac{6.8}{\Ttwo\sqrt N}.
+\label{eq:epsmin2}
+\end{equation}
+The contrast protocol is thus $\sim1.5\times$ more sensitive \emph{per probe}
+than the single-ensemble protocol, before accounting for its much larger
+robustness against common-mode systematics.
+
+\subsection{Schr\"odinger--Newton nanosphere scenario}
+
+The canonical target is a levitated nanosphere, for which the Schr\"odinger--Newton
+self-energy scales as $\eps_{\mathrm{SN}}\propto G m^2/(\hbar R)\propto R^5$ at
+fixed density. Table~\ref{tab:sn} converts the scaling laws into required
+particle numbers. At $100$~nm the effect is far too small for present-day
+sensing; at $230$~nm the signal reaches the $\sim1\%$ level and
+$N\sim1.4\times10^5$ suffices for $5\sigma$; at $500$~nm the effect is
+non-perturbative and fewer than $100$ particles would detect it.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ccccc}
+\toprule
+Radius $R$ & mass $m$ & $\eps_{\mathrm{SN}}/2\pi$ (rate) & signal $(\Ttwo=1\,\mathrm{s})$
+& $N$ for $5\sigma$\\
+\midrule
+$100$~nm & $8.4\times10^{-18}$~kg & $4.5\times10^{-4}$~rad/s & $2.2\times10^{-4}$
+& $\sim5\times10^{8}$\\
+$230$~nm & $1.0\times10^{-16}$~kg & $2.8\times10^{-2}$~rad/s
+& $1.3\times10^{-2}$ ($\sim1.3\%$) & $\sim1.4\times10^{5}$\\
+$500$~nm & $1.0\times10^{-15}$~kg & $1.3$~rad/s & non-perturbative & $<100$\\
+\bottomrule
+\end{tabular}
+\caption{Schr\"odinger--Newton nanosphere reach at $\Ttwo=1$~s. The
+$\eps_{\mathrm{SN}}/2\pi$ column is the effective angular rate
+$\eps_{\mathrm{SN}}/\hbar=Gm^2/(\hbar R)$; at fixed material density it scales
+as $R^5$.}
+\label{tab:sn}
+\end{table}
+
+\subsection{Two experimental strategies}
+
+The theory points to two complementary strategies.
+\begin{itemize}
+\item \textbf{$P_1$ amplification.} Use the actively optimized three-dimensional
+  protocol to reach $0.557891$, beating the free signal by $+51.6\%$
+  and the one-dimensional bound by $+11.6\%$. This is the strategy of choice when
+  control fidelity is high and the input state is precisely known; the
+  $\sim11.6\%$ gain translates directly into a $\sim11\%$ reduction in the
+  required $\sqrt N$, or a $\sim21\%$ reduction in $N$.
+\item \textbf{$P_2$ passive robustness.} Use the free $\pm45^\circ$ protocol. It
+  is a strict local optimum, captures $>99\%$ of the attainable contrast, needs no
+  control, and cancels common-mode systematics. This is the strategy of choice
+  for a first-generation experiment, where the dominant limitation is systematic
+  error rather than raw signal.
+\end{itemize}
+The two strategies are not in competition: they bound the reachable region from
+opposite sides, and the anisotropy of the probe decides which is closer to the
+frontier.
+
+\section{Numerical integrity}\label{sec:numerics}
+
+Because several headline numbers come from numerical optimizers, we state our
+verification policy explicitly and disclose the single anomalous raw value we
+encountered.
+
+\paragraph{The RK2 rotation instability.}
+Second-order (midpoint) Runge--Kutta propagation of a pure rotation of angle
+$\theta$ has amplification
+\begin{equation}
+\big|R_{\mathrm{RK2}}(i\theta)\big|^2=1+\frac{\theta^4}{4}>1 ,
+\label{eq:rk2}
+\end{equation}
+i.e.\ it is \emph{unconditionally unstable}: it inflates the norm at every step.
+This produced exactly one impossible raw optimizer number, a linearized contrast
+value $\text{lin}=6.288071$ in the $(Z,X)$ three-dimensional problem---an
+unphysical signal more than four times the universal ceiling. The physical value
+of the \emph{same} control problem, obtained by nonlinear RK4 propagation, is
+\begin{equation}
+\text{lin}=6.288071 \ \longrightarrow\ \text{physical}=0.563474 .
+\label{eq:artifact}
+\end{equation}
+
+\paragraph{Verification policy.}
+Every headline number reported in this paper was re-verified with RK4 nonlinear
+propagation at two substeps per control interval on the full system
+\eqref{eq:model3d}--\eqref{eq:deltasys}, and cross-checked against a second
+independent engine (linearized versus nonlinear, and scalar versus matrix
+formulations). Where both engines apply, the agreement is $\le10^{-4}$.
+
+\paragraph{Recommendation for publication figures.}
+For publication-quality figures we recommend replacing RK2 with an exact
+Rodrigues (Strang-splitting) propagator: the exact rotation
+$\exp([\Ovec\times]\,\dd t)$ composed with the exact diagonal damping
+$\operatorname{diag}(e^{-\dd t},e^{-\dd t},e^{-\alpha\,\dd t})$. This makes
+$\|R\|=1$ to machine precision for any $\|\Ovec\|$ and removes the instability
+\eqref{eq:rk2} entirely.
+
+\paragraph{Discretization of $K_T$.}
+The tabulated maximum eigenvalue of the discretized kernel $K_T$ on $[0,1]$ with
+$N=400$ points and a rectangular Riemann sum is $0.740154$, compared with the
+analytic $\lambda_{\max}(1)=0.738811$; the gap $+0.0013$ is a pure $O(1/N)$
+discretization effect and does not affect the conclusion
+$\lambda_{\max}<1$.
+
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{What the limits say about detecting Weinberg- and Schr\"odinger--Newton-type nonlinearities.}
+The central message is quantitative: the signal available from a deterministic
+nonlinearity of strength $\eps$ in a probe of coherence time $\Ttwo$ is bounded
+by a small multiple of $\eps\Ttwo$, and this bound is \emph{tight} to within the
+bootstrap tax for three-dimensional control and to within one percent for the
+free two-ensemble contrast. There is no room for a clever protocol to beat the
+$\tfrac12\eps\Ttwo$ single-channel bound by orders of magnitude; the only
+leverage is the ratio $\eps\Ttwo/\sqrt N$, which grows with coherence time,
+nonlinearity strength, and ensemble size. For the Schr\"odinger--Newton scenario
+this places the nanosphere mass threshold squarely in the regime accessible to
+near-term levitated optomechanics for radii above a few hundred nanometers, and
+out of reach for sub-$100$~nm particles.
+
+\paragraph{Why anisotropy matters.}
+The isotropy theorem \eqref{thm:isotropy} shows that active control is a
+\emph{resource-conversion} device: it pays only when the probe has a slow
+relaxation channel ($\Tone>\Ttwo$) into which coherence can be parked. At
+$\Tone=\Ttwo$ the free two-ensemble protocol is already globally optimal, so the
+experimental design question becomes: does the platform have $\Tone>\Ttwo$? If
+yes, three-dimensional control adds up to $+11.6\%$ (single ensemble); if no, the
+free $\pm45^\circ$ contrast is the answer.
+
+\paragraph{Control helps ($P_1$), control does not ($P_2$).}
+The single-ensemble and contrast protocols respond oppositely to control. The
+single-ensemble signal is a one-dimensional object---one prepared direction---and
+refocusing it with all three axes buys a genuine $+11.6\%$. The contrast is a
+difference of two ensembles, and its first-order control response cancels by
+symmetry \eqref{eq:firstorder}; only a second-order effect survives, and it is
+negative below $T_c$. This asymmetry is the main practical lesson of the paper.
+
+\paragraph{Open directions.}
+(i)~\emph{$\Tone$-optimized pulse sequences:} the survival table optimizes run
+time per $\alpha$ but not the pulse shape; a joint optimization of $\Tone$ and
+the protocol could close the small remaining gap in the $P_2$ column.
+(ii)~\emph{Time-dependent optimal-control proofs in three dimensions:} we proved the
+ceiling and the bootstrap tax, but a closed-form three-dimensional Pontryagin
+solution---the analogue of \eqref{eq:sech}---remains open; the GRAPE value
+$0.557891$ should be the target of such a proof.
+(iii)~\emph{Experimental roadmap:} the contrast protocol is ready for a
+levitated-sphere experiment today; the single-ensemble protocol awaits
+high-fidelity multi-axis control of the same platform.
+
+\appendix
+
+\section{Pontryagin derivation of the $\operatorname{sech}$ control}\label{app:pontryagin}
+
+We derive the optimal control \eqref{eq:sech} from \eqref{eq:J}. The state is $A$
+with $\dot A=-2\gamma vA$, the payoff is
+$J=\int_0^T e^{-\gamma(T-t)}A\sqrt{v(1-v)}\,2\,\dd t$, and $v\in[0,1]$. The
+Hamiltonian is
+\begin{equation}
+H=e^{-\gamma(T-t)}\,2A\sqrt{v(1-v)}-2\gamma vA\,\lambda ,
+\end{equation}
+with costate $\lambda$ obeying
+\begin{equation}
+\dot\lambda=-\frac{\partial H}{\partial A}
+=-2e^{-\gamma(T-t)}\sqrt{v(1-v)}+2\gamma v\,\lambda,\qquad \lambda(T)=0 .
+\end{equation}
+On the interior of the control range the stationarity condition
+$\partial H/\partial v=0$ gives
+\begin{equation}
+e^{-\gamma(T-t)}\,\frac{1-2v}{\sqrt{v(1-v)}}=\gamma\,\lambda .
+\end{equation}
+Combining the stationarity relation with the costate equation eliminates
+$\lambda$ and yields the autonomous relation for the optimal $v(t)$. Substituting
+$v=\sin^2\theta$ and integrating, the optimal transverse angle satisfies
+$\dot\theta=2w$ with
+$w^\star(t)=\tfrac{1}{2\Ttwo}\operatorname{sech}((T-t)/\Ttwo)$; the boundary
+condition $\lambda(T)=0$ forces $v(T)=1/2$, i.e.\ $\theta(T)=\pi/4$, the
+maximum-source configuration, and the payoff evaluates in closed form to
+$\tfrac12(1-e^{-2T/\Ttwo})$. The control is smooth and interior for all
+$t<T$, with a square-root (not bang-bang) terminal approach, consistent with the
+$\operatorname{sech}$ profile.
+
+\section{Proof of the three-dimensional ceiling}\label{app:ceiling}
+
+Let $S=\tfrac12\|\dvec\|^2$, $\mathbf b=(\delta_x,\delta_y)$, and
+$\mathbf a=(r_x,r_y)$. Since $\dvec\cdot(\Ovec\times\dvec)=0$ and
+$\dvec\cdot\mathbf f=2z\,\dvec\cdot(\hat z\times\rvec)=2z\,(\rvec\times\dvec)_z$,
+with $\mathcal{D}=\operatorname{diag}(1,1,0)$,
+\begin{equation}
+\dot S=-\big(\delta_x^2+\delta_y^2\big)+2z\,(\rvec\times\dvec)_z
+=-|\mathbf b|^2+2z\,\mathbf a^\perp\!\cdot\mathbf b ,
+\end{equation}
+where $\mathbf a^\perp=(-a_y,a_x)$ and $|\mathbf a^\perp|=|\mathbf a|$. Completing
+the square,
+\begin{equation}
+\dot S=-\big|\mathbf b-z\mathbf a^\perp\big|^2+z^2|\mathbf a|^2
+\;\le\;z^2|\mathbf a|^2\;\le\;r^2|\mathbf a|^2 .
+\label{eq:Sbound}
+\end{equation}
+For $\alpha=0$ only the transverse components decay, so
+$\frac{\dd}{\dd t}r^2=-2|\mathbf a|^2$, and for
+$g(t)=\tfrac12(1-r^4)$ we have $\dot g=2r^2|\mathbf a|^2=2\cdot r^2|\mathbf a|^2$.
+Comparing with \eqref{eq:Sbound}, $\dot S\le\tfrac12\dot g$. Integrating from
+$S(0)=0$, $g(0)=0$ (since $r(0)=1$) gives
+$S(T)\le\tfrac12g(T)=\tfrac14(1-r^4)$, i.e.\
+$\|\dvec(T)\|\le\tfrac{1}{\sqrt2}\sqrt{1-r(T)^4}$. $\square$
+
+\section{Spectrum of $K_T$ and the local-maximum theorem}\label{app:KT}
+
+The operator $(K_Tg)(t)=\int_0^Te^{-|t-\tau|}g(\tau)\dd\tau$ has Green kernel
+$e^{-|t-\tau|}$, so $(K_Tg)''=K_Tg-2g$, with boundary conditions
+$g'(0)=g(0)$, $g'(T)=-g(T)$ (obtained by differentiating under the integral and
+matching the jump in the derivative of the kernel). On the eigenmode
+$g\propto\cos(\tfrac{k}{2}(2t-T))$ the equation reduces to $\lambda=2/(1+k^2)$
+with $k$ solving $k\tan(kT/2)=1$. The largest eigenvalue corresponds to the
+smallest positive root; at $T=1$, $k=1.30654$ and $\lambda_{\max}(1)=0.7388$.
+Because $\lambda_{\max}(T)$ increases with $T$ and equals $1$ precisely when
+$k(T)=0$, the instability onset is $T_c=\pi/2$. The second-order contrast
+expansion $D_y^{(2)}(T)=-4e^{-T}\langle g,(I-K_T)g\rangle$ is negative for all
+$g\ne0$ whenever $K_T<I$, which is the content of Theorem~\ref{thm:localmax}.
+$\square$
+
+\section{The $c_2(T)$ expansion}\label{app:c2}
+
+Expanding the contrast to second order in a small constant drive $u$ and
+integrating the linear response against the free source $D_y(t)=2te^{-t}$ gives
+\eqref{eq:c2}. The two terms are, respectively, the square of the
+minimum-dissipation reference $\int_0^T e^{-t}\dd t=1-(1+T)e^{-T}$ and the
+cross term $\int_0^T e^{-t}\big(1-2te^{-t}-e^{-2t}\big)\dd t$. Evaluating,
+$c_2(1.0)=-0.10008$, $c_2(1.5)=+0.03015$, with the sign change near
+$T\approx0.6\,\Ttwo$ marking the crossover below which a drive hurts and above
+which it helps. $\square$
+
+\section{Isotropy theorem}\label{app:isotropy}
+
+At $\alpha=1$, $\mathcal{D}=I$ is isotropic, so the linear norm obeys
+$\dot r^2=-2r^2$, giving $r(t)=e^{-t}$ independent of the control. The splitting
+equation becomes $\dot\dvec=\Ovec\times\dvec-\dvec+\mathbf f$; since the control
+rotation is norm-preserving, $\|\dvec\|$ is controlled by the damped integral of
+the source alone,
+\begin{equation}
+\|\dvec(T)\|\le\int_0^T e^{-(T-t)}\|\mathbf f(t)\|\,\dd t .
+\end{equation}
+Now $\|\mathbf f\|=2|z|\sqrt{r_x^2+r_y^2}\le z^2+(r_x^2+r_y^2)=r^2=e^{-2t}$ by
+AM--GM, so
+\begin{equation}
+\|\dvec(T)\|\le\int_0^T e^{-(T-t)}e^{-2t}\,\dd t=e^{-T}\big(1-e^{-T}\big)\le\frac14 ,
+\end{equation}
+with equality only at $T=\ln 2$. This is the single-ensemble bound. The contrast
+bound $\tfrac12$ follows by applying the same estimate to the difference of two
+encodings (triangle inequality); it is saturated by the free $\pm45^\circ$
+protocol, value $0.50000000$ in \eqref{eq:free45table}. $\square$
+
+\section{Numerical methods and script map}\label{app:scripts}
+
+\textbf{Propagation.} All runs use RK4 with two substeps per control interval on
+\eqref{eq:model3d}--\eqref{eq:deltasys}, $\eps=10^{-5}$, scalar engine. Controls
+are discretized on $N=100$--$300$ intervals and optimized by GRAPE with an
+adjoint (backward) gradient; the adjoint was validated against finite differences
+(max.\ discrepancy $4.20\times10^{-5}$). Signals are reported as
+$\|\dvec\|/\eps$. Where a linearized engine is used, the nonlinear RK4 value is
+always quoted as the physical result.
+
+\textbf{Reproducibility.} The certified numbers are produced by the following
+scripts in \texttt{code/verification/}:
+\begin{itemize}
+\item \texttt{03\_master\_inequality\_and\_formulas.py}\ --- free-decay formula
+  \eqref{eq:free45}, the $K_T$ operator and its spectrum, the separatrix
+  certificate, and the secular/magic-angle checks \eqref{eq:secular}.
+\item \texttt{04\_grape\_p1\_p2\_t1.py}\ --- the $P_1$, $P_2$, and finite-$\Tone$
+  survival-table numbers (including the gradient self-check).
+\item \texttt{05\_grape\_heavy\_sections.py}\ --- heavy reruns of the $P_2$
+  contrasts and the survival-table entries.
+\item \texttt{06\_p1\_two\_engine\_check.py}\ --- the two-engine cross-check of
+  $P_1$ (linearized versus nonlinear propagation agreement).
+\item \texttt{07\_subunitality\_and\_second\_law.py}\ --- the fixed-drive
+  dephasing sweep ($u=1$, $u=\sqrt2$, global optimum).
+\item \texttt{08\_pontryagin\_and\_zeno.py}\ --- the exact Pontryagin control
+  certificate, the Zeno-detuned pumping run, and the constant-drive 2D sweep.
+\end{itemize}
+The scripts require only NumPy; the full suite runs in a few minutes.
+
+\begin{thebibliography}{99}
+
+\bibitem{Weinberg1} S.~Weinberg, ``Testing quantum mechanics,''
+\emph{Ann.\ Phys.}\ \textbf{194}, 336 (1989).
+
+\bibitem{Weinberg2} S.~Weinberg, ``Precision tests of quantum mechanics,''
+\emph{Phys.\ Rev.\ Lett.}\ \textbf{62}, 485 (1989).
+
+\bibitem{Gisin} N.~Gisin, ``Weinberg's non-linear quantum mechanics and
+supraluminal communications,'' \emph{Phys.\ Lett.\ A}\ \textbf{143}, 1 (1990).
+
+\bibitem{Polchinski} J.~Polchinski, ``Weinberg's nonlinear quantum mechanics and
+the $E = mc^2$ theorem,'' \emph{Phys.\ Rev.\ Lett.}\ \textbf{66}, 397 (1991).
+
+\bibitem{Diosi} L.~Di\'osi, ``Gravitation and quantum-mechanical localization of
+a macro-object,'' \emph{Phys.\ Lett.\ A}\ \textbf{105}, 199 (1984).
+
+\bibitem{Penrose} R.~Penrose, ``On gravity's role in quantum state reduction,''
+\emph{Gen.\ Rel.\ Grav.}\ \textbf{28}, 581 (1996).
+
+\bibitem{Schrodinger} E.~Schr\"odinger, ``The present situation in quantum
+mechanics,'' \emph{Naturwissenschaften}\ \textbf{23}, 807 (1935);
+see also L.~Rosenfeld, \emph{Nucl.\ Phys.}\ \textbf{40}, 353 (1963).
+
+\bibitem{MollerRosenfeld} C.~M{\o}ller, L.~Rosenfeld, ``On the problem of
+measurement in quantum theory,'' \emph{Kgl.\ Danske Vidensk.\ Selsk.\ Mat.-Fys.\
+Medd.}\ \textbf{20}, 12 (1943).
+
+\bibitem{DeWitt} B.~S.~DeWitt, ``The many-universes interpretation of quantum
+mechanics,'' in \emph{The Many-Worlds Interpretation of Quantum Mechanics}
+(Princeton, 1973).
+
+\bibitem{Pontryagin} L.~S.~Pontryagin, V.~G.~Boltyanskii, R.~V.~Gamkrelidze,
+E.~F.~Mishchenko, \emph{The Mathematical Theory of Optimal Processes}
+(Interscience, New York, 1962).
+
+\bibitem{GRAPE} N.~Khaneja, T.~Reiss, C.~Kehlet, T.~Schulte-Herbr\"uggen,
+S.~J.~Glaser, ``Optimal control of coupled spin dynamics,'' \emph{J.\ Magn.\
+Reson.}\ \textbf{172}, 296 (2005).
+
+\bibitem{Abragam} A.~Abragam, \emph{The Principles of Nuclear Magnetism}
+(Oxford University Press, Oxford, 1961).
+
+\bibitem{MorrisThorne} M.~S.~Morris, K.~S.~Thorne, U.~Yurtsever, ``Wormholes,
+time machines, and the weak energy condition,''
+\emph{Phys.\ Rev.\ Lett.}\ \textbf{61}, 1446 (1988).
+
+\bibitem{Deutsch} D.~Deutsch, ``Quantum mechanics near closed timelike lines,''
+\emph{Phys.\ Rev.\ D}\ \textbf{44}, 3197 (1991).
+
+\bibitem{Lloyd2011} S.~Lloyd, L.~Maccone, R.~Garcia-Patron, V.~Giovannetti,
+Y.~Shikano, ``Quantum mechanics of time travel through post-selected
+teleportation,'' \emph{Phys.\ Rev.\ Lett.}\ \textbf{106}, 040403 (2011).
+
+\bibitem{Lloyd2010} S.~Lloyd, ``Closed timelike curves via postselection:
+theory and experimental test of consistency,''
+\emph{Phys.\ Rev.\ Lett.}\ \textbf{105}, 100502 (2010).
+
+\bibitem{Svetlichny} G.~Svetlichny, ``Effective quantum time travel,''
+arXiv:0902.4898.
+
+\bibitem{Gavassino} L.~Gavassino, ``Life on a closed timelike curve,''
+\emph{Class.\ Quantum Grav.} (2024).
+
+\bibitem{PCTCmetrology} D.~R.~M.~Arvidsson-Shukur, A.~G.~McConnell,
+N.~Yunger~Halpern, ``Postselected metrology,'' \emph{Phys.\ Rev.\ Lett.} (2023).
+
+\bibitem{Hawking} S.~W.~Hawking, ``Chronology protection conjecture,''
+\emph{Phys.\ Rev.\ D}\ \textbf{46}, 603 (1992).
+
+\bibitem{NC} M.~A.~Nielsen, I.~L.~Chuang, \emph{Quantum Computation and Quantum
+Information} (Cambridge University Press, 2000).
+
+\end{thebibliography}
+
+\end{document}

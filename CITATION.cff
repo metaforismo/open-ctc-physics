@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it as below."
+title: "Open CTC Physics: Thermodynamics of Open Noisy Closed Timelike Curves and Optimal Control Limits for Nonlinearity Detection"
+authors:
+  - family-names: "Giannicola"
+    given-names: "Francesco"
+    github: "metaforismo"
+version: "1.0.0"
+date-released: "2026-12-18"
+license: MIT
+repository-code: "https://github.com/metaforismo/open-ctc-physics"
+abstract: >-
+  Independent research repository with two papers and a full numerical
+  verification suite. Covers the thermodynamics of open, noisy closed
+  timelike curves (D-CTC vs P-CTC separation, memory preservation, an
+  exact second law) and optimal control limits for detecting quantum
+  nonlinearities under anisotropic decoherence (Pontryagin bound, 3D
+  GRAPE control, two-ensemble contrast).
+keywords:
+  - closed timelike curves
+  - D-CTC
+  - P-CTC
+  - quantum thermodynamics
+  - quantum control
+  - GRAPE
+  - Pontryagin
+  - decoherence
+  - quantum nonlinearity
+  - Schrodinger-Newton

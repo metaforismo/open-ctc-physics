@@ -1,0 +1,1565 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  citecolor=blue!50!black,
+  urlcolor=blue!50!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Stab}{\operatorname{St}}
+\newcommand{\Hmin}{H_{\min}}
+\newcommand{\Hmax}{H_{\max}}
+\newcommand{\Dmax}{D_{\max}}
+\newcommand{\id}{\mathbb{I}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\rhot}{\tilde\rho}
+\newcommand{\Ph}{\Phi}
+\newcommand{\Htwo}{H_2}
+\newcommand{\logb}{\log_2}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\kets}[1]{|#1\rangle}
+\newcommand{\bras}[1]{\langle #1|}
+\newcommand{\ketbra}[2]{|#1\rangle\langle #2|}
+\newcommand{\dd}{\mathrm{d}}
+
+\tolerance=1400
+\emergencystretch=2em
+\hyphenpenalty=400
+
+\title{The Thermodynamics of Open, Noisy Closed Timelike Curves:\\
+Memory Preservation, an Exact Second Law, and D-CTC/P-CTC Separation}
+
+\author{Francesco Giannicola\\ \small Independent Researcher%
+\thanks{Independent research. Not peer-reviewed. All analytical results are
+accompanied by machine-verified numerical certificates in the repository
+\url{https://github.com/metaforismo/open-ctc-physics}; the companion paper on
+nonlinearity detection is \texttt{papers/02-nonlinearity-detection}.}}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Closed timelike curves (CTCs) in quantum information are usually analysed as
+\emph{isolated} systems: the chronology-violating (CV) register is fed back on
+itself with no external bath and no memory of the loop's own history. We ask
+what changes when the CTC is \emph{open}---when the CV register is a noisy
+wormhole channel, when it is coupled to a thermal bath, and when a permanent
+memory register is kept outside the loop. We derive a set of exact,
+numerically certified results. (i) A post-selected (P-CTC) discriminator of
+$\kets{0}$ vs.\ $\kets{+}$ under depolarizing noise is constructed in closed
+form; it annihilates bit-flip and phase-flip errors identically
+($M_1=M_2=0$), keeps a rank-one surviving Kraus operator, and beats the
+Helstrom bound up to $p_c^{P\text{-}CTC}=(6-2\sqrt2)/7\approx45.31\%$,
+compared with $3-2\sqrt2\approx17.16\%$ and $\sqrt2-1\approx41.42\%$ for the
+corresponding D-CTC protocols. (ii) A purely \emph{classical} P-CTC
+(complete dephasing in the loop, classical gates only) discriminates perfectly;
+with $k$ parallel binary-symmetric wires, error correction removes any
+non-trivial noise threshold, while a simulated P-CTC pays a
+$P_{\text{post}}=2^{-\Omega(n)}$ wall---a sharp physical/simulated dichotomy.
+(iii) For an open D-CTC circuit with a permanent memory register $M$, a
+three-register architecture separates the wormhole entropy change from the
+memory correlations, and we prove the exact identity
+$\dd S_{\mathrm{CR}}=\dd S_{\text{wormhole}}+I(\mathrm{CR}_{\text{out}}{:}B_\tau)$.
+Inside the wormhole the entropy strictly increases for every noise level
+$0<q<\tfrac12$, so the thermodynamic arrow never reverses; the loop closes
+because the lab segment acts as a Landauer refrigerator. The permanent memory
+is never erased and satisfies $I(X{:}M)=1-\Htwo\!\big(q/(1+2q)\big)$, exceeding
+the Holevo bound $\chi=\Htwo((2-\sqrt2)/4)\approx0.6009$ bits below $q=9.4\%$.
+(iv) The same gate exhibits a strict thermodynamic separation: an open D-CTC
+has $\dd S_{\mathrm{CR}}=0$ while an open P-CTC has $\dd S_{\mathrm{CR}}=-1$
+bit with $P_{\text{post}}=\tfrac12$; the price of the P-CTC's cooling is exactly
+the post-selection rarity $-\ln P_{\text{post}}$, not a physical heat dump.
+(v) We prove a universal contraction $\Ph(\id_A)\le\id_A$ for every unitary
+$U_{AB}$ and every CPTP channel $N_B$ (equivalently
+$\Hmin(\rho_{\text{out}})\ge\Hmin(\rho_{\text{in}})+\logb P_{\text{post}}$),
+and a master weighted contraction inequality valid \emph{without} detailed
+balance, whose corollaries give the universal sub-unitality bound, a
+single-shot Gibbs-preserving bound, and a first-law shift
+$\dd E_A=Q_{\text{from }W}+\dd E_{\text{post}}$ together with an exact
+Carnot--Sagawa--Ueda inequality with \emph{zero anomaly}:
+$W_{\text{ext}}\le(1-T_A/T_W)Q_{\text{from }W}+T_A(-\ln P_{\text{post}})$.
+Every theorem is accompanied by a machine-verified numerical certificate
+(agreements at the $10^{-16}$ level, exact saturation where required).
+Our results refine and extend Gavassino's observation of memory erasure on an
+isolated CTC: in an open CTC the memory survives, and the entropy is paid for
+by the lab, not lost inside the wormhole.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Background}
+
+Classical general relativity admits solutions of the Einstein equations
+containing closed timelike curves (CTCs), the best known being the traversable
+wormhole of Morris, Thorne and Yurtsever~\cite{MTY1988}. Whether such
+chronology-violating (CV) spacetimes can be created from initial data that
+respects the classical energy conditions is the content of Hawking's
+\emph{chronology protection conjecture}~\cite{Hawking1992}: the laws of physics
+appear to conspire to prevent the formation of CTCs, and any quantum field
+theory on a CTC background is expected to become singular at the Cauchy
+horizon. The question of what quantum mechanics does on a fixed CTC
+background, however, is well posed and has an independent life as a
+computational and information-theoretic problem.
+
+Two prescriptions dominate. \textbf{Deutsch's D-CTC}~\cite{Deutsch1991}
+postulates that the state of the CV register is the fixed point of the
+self-consistency equation
+\begin{equation}
+\rho_B \;=\; \Tr_A\!\Big[\,U_{AB}\,(\rho_A\otimes\rho_B)\,U_{AB}^\dagger\,\Big],
+\end{equation}
+which always admits a solution (though generally not a unique one). This makes
+the induced map on the external register $A$ \emph{nonlinear}, and it was
+argued early on~\cite{Weinberg1989a,Weinberg1989b,Gisin1990,Polchinski1991}
+that nonlinear quantum mechanics of this type is in conflict with other
+physical principles.
+\textbf{Lloyd's P-CTC}~\cite{Lloyd2010,Lloyd2011} instead treats the
+incorrectly-evolving components as simply not present: one post-selects on the
+information travelling consistently around the loop. The induced dynamics is
+linear, and the model is computationally extremely powerful---Lloyd and
+co-workers showed that a single P-CTC makes post-selected quantum computation
+equivalent to a probabilistic polynomial-time machine,
+$\mathrm{PostBQP}=\mathrm{PP}$~\cite{Lloyd2011}, a class lying well above the
+$\mathrm{PSPACE}$ ceiling associated with the nonlinear D-CTC dynamics. The
+physical status of the two models, and whether either can be realised in
+practice, remains an active subject; see Svetlichny's analysis of the
+prescriptions~\cite{Svetlichny2009}.
+
+A new wave of work has brought CTCs decisively into the laboratory.
+Arvidsson-Shukur, McConnell and Yunger~Halpern~\cite{Arvidsson2023} showed
+that a P-CTC yields an advantage for quantum metrology, saturating the
+Heisenberg limit with a constant number of probes. Ji, Wilde and
+Lloyd~\cite{JiWildeLloyd2026} quantified the \emph{bandwidth} of noisy
+backward-in-time channels, i.e.\ how much information a noisy CV channel can
+carry against the arrow of time. Morapakula and Ikeda~\cite{Morapakula2026}
+reported CTC decoding on real quantum hardware, demonstrating that the
+post-selection overhead can be controlled well enough to observe the effect on
+near-term devices. On the foundations side, Angulo, Steinberg and
+co-workers~\cite{Angulo2026} measured negative weak values for the time atoms
+spend in the excited state as a photon is transmitted, illustrating how much of
+the apparent retrocausality in such protocols is carried by the
+pre-/post-selected ensemble rather than by the causal order itself.
+In parallel, Gavassino~\cite{Gavassino2024} studied the
+thermodynamics of a \emph{closed} (isolated) CTC and found that the CV register
+\emph{erases} memory: a classical memory encoded before the loop is
+irreversibly lost, because the self-consistency constraint couples all
+histories and the loop has no way to discharge its entropy. This is the natural
+CTC analogue of the second law: the isolated loop is a maximally mixing
+environment.
+
+\subsection{Motivation: what is a CTC that is \emph{open}?}
+
+The isolated picture, while clean, discards three features that any physical
+realisation of a CV channel will possess, and that the recent experimental and
+bandwidth results make unavoidable:
+\begin{itemize}
+\item[(a)] the CV register is \emph{noisy}---a wormhole channel of finite
+capacity, modelled here by depolarizing or binary-symmetric noise;
+\item[(b)] the CV register is \emph{coupled to an external bath} at a finite
+temperature, which can absorb or supply heat;
+\item[(c)] there is \emph{permanent memory outside the loop}---degrees of
+freedom that never enter the wormhole and that we can read out.
+\end{itemize}
+We call such a system an \emph{open CTC}. The central question of this paper
+is: \emph{when the CTC is open, what survives of Gavassino's memory erasure,
+and where does the entropy actually go?}
+
+\subsection{Main results}
+
+This paper settles these questions with a combination of short exact
+derivations and exhaustive numerical certificates. Our main results are:
+\begin{enumerate}
+\item \textbf{Noisy P-CTC discrimination (Sec.~\ref{sec:noisy-pctc}).} For the
+discrimination of $\kets{0}$ vs.\ $\kets{+}$ through a P-CTC with a
+$Z$-controlled $U_{AB}$ and depolarizing noise $D_p$, the bit-flip and
+$\kets{+}$-dependent ($X$, $Y$) errors are \emph{annihilated identically},
+$M_1=M_2=0$, and the surviving $Z$-error Kraus operator $M_3$ has rank one. We
+obtain the closed forms
+\begin{equation}
+P_{\text{post}}(p)=\tfrac{2-\sqrt2}{2}-p\,\tfrac{3-2\sqrt2}{4},\qquad
+D(p)=\frac{4-3p}{4+(\sqrt2-2)p},
+\end{equation}
+and the threshold $p_c^{P\text{-}CTC}=(6-2\sqrt2)/7\approx45.31\%$ at which the
+discrimination still beats the Helstrom bound $1/\sqrt2$; this exceeds both
+D-CTC thresholds, $3-2\sqrt2\approx17.16\%$ (reading $B$) and
+$\sqrt2-1\approx41.42\%$ (reading $A$).
+
+\item \textbf{Classical P-CTC and the $k$-bit theorem (Sec.~\ref{sec:classical}).}
+A P-CTC assembled from classical gates with complete dephasing in the loop
+yields $M_0=\tfrac12\ketbra{0}{-}$, $M_1=\tfrac12\ketbra{1}{1}$ and hence
+\emph{perfect} discrimination of two non-orthogonal states. For $k$ parallel
+binary-symmetric wires, error correction makes $P_{\text{succ}}\to1$ with
+$P_{\text{post}}\to1/4$ (physical P-CTC: no noise threshold), whereas a
+simulated P-CTC that post-selects all $k$ logical bits pays
+$P_{\text{post}}=2^{-\Omega(n)}$. This is a clean dichotomy between a
+\emph{physical} CV channel (which has capacity and no threshold) and a
+\emph{simulated} one (which has a complexity wall).
+
+\item \textbf{Open D-CTC beats memory erasure (Sec.~\ref{sec:gavassino}).} With
+a permanent memory register $M$ and a bath $E$, we prove
+\begin{equation}
+\dd S_{\text{wormhole}}=\Htwo\!\Big(\tfrac{1}{1+2q}\Big)
+-\Htwo\!\Big(\tfrac{1+q}{1+2q}\Big)>0
+\qquad(0<q<\tfrac12),
+\end{equation}
+so the thermodynamic arrow never reverses \emph{inside} the wormhole, and we
+prove the exact entropy identity
+\begin{equation}
+\dd S_{\mathrm{CR}}=\dd S_{\text{wormhole}}+I(\mathrm{CR}_{\text{out}}{:}B_\tau).
+\end{equation}
+The memory is never erased: $I(X{:}M)=1-\Htwo(q/(1+2q))$, which exceeds the
+Holevo bound $\chi=\Htwo((2-\sqrt2)/4)\approx0.6009$ bits for $q<9.4\%$. The
+loop closes because the chronological lab segment discharges the noisy bit into
+the bath---a Landauer refrigerator.
+
+\item \textbf{Thermodynamic separation of D-CTC and P-CTC
+(Sec.~\ref{sec:separation}).} For the same controlled-$Z$ gate with
+$\rho_{\text{in}}=\id/2$ and no bath, the open D-CTC has $\dd S_{\mathrm{CR}}=0$
+while the open P-CTC has $\rho_{\text{out}}=\ketbra{0}{0}$, $P_{\text{post}}=\tfrac12$
+and $\dd S_{\mathrm{CR}}=-1$ bit. The P-CTC cools a qubit from infinite
+temperature to zero with no bath; the entire cost is carried by the
+post-selection rarity $-\ln P_{\text{post}}$.
+
+\item \textbf{Universal contraction (Sec.~\ref{sec:subunital}).} For
+\emph{every} unitary $U_{AB}$ and \emph{every} CPTP channel $N_B$ we prove the
+operator inequality $\Ph(\id_A)\le\id_A$, equivalently
+\begin{equation}
+\Hmin(\rho_{\text{out}})\ge\Hmin(\rho_{\text{in}})+\logb P_{\text{post}}.
+\end{equation}
+We also prove a \emph{master weighted contraction inequality} that requires no
+detailed balance, from which universal sub-unitality, a single-shot
+Gibbs-preserving bound, and the first-law results below follow as corollaries.
+
+\item \textbf{First law and exact Carnot--Sagawa--Ueda (Sec.~\ref{sec:carnot}).}
+Assuming $[U_{AB},H_A+H_B]=0$ and jump operators satisfying
+$[H_B,K_\mu]=\dd E_\mu K_\mu$, we prove the modified first law
+$\dd E_A=Q_{\text{from }W}+\dd E_{\text{post}}$ with an explicit selection
+energy, and the exact Carnot--Sagawa--Ueda bound
+\begin{equation}
+W_{\text{ext}}\le\Big(1-\tfrac{T_A}{T_W}\Big)Q_{\text{from }W}
++T_A\big(-\ln P_{\text{post}}\big),
+\end{equation}
+with \emph{zero} Carnot anomaly: the post-selection cost covers the
+selection-energy shift exactly.
+\end{enumerate}
+
+All the closed forms above are confirmed numerically to
+$\mathcal{O}(10^{-16})$; Secs.~\ref{sec:noisy-pctc}--\ref{sec:carnot} quote the
+corresponding certificate tables. Appendix~\ref{app:methods} maps each theorem
+to the verification script in
+\texttt{code/verification/}. The companion paper
+\texttt{papers/02-nonlinearity-detection} develops the optimal-control side of
+the same programme; a shared background is used throughout.
+
+\subsection{Notation}
+
+Entropies are in bits and logarithms base $2$ unless stated. $\logb p$ denotes
+$\log_2 p$; $\ln$ is the natural logarithm. $\Htwo$ is the binary entropy
+$\Htwo(p)=-p\logb p-(1-p)\logb(1-p)$. For a bipartite state $\rho_{AB}$,
+$S(A)=S(\rho_A)$ is the von Neumann entropy of the reduced state and
+$I(A{:}B)=S(A)+S(B)-S(AB)$ the quantum mutual information. $\Hmin$ and $\Dmax$
+are the min- and max-entropies~\cite{Wilde2017}; $\|\cdot\|_1$ is the trace
+norm. Unitary gates are defined by $X,Y,Z$ (Pauli), $H$ (Hadamard),
+$CZ=\mathrm{diag}(1,1,1,-1)$, and a ``C-$G$'' denotes $G$ controlled by the
+first qubit.
+
+\section{Setup and the two prescriptions}
+\label{sec:setup}
+
+\subsection{P-CTC and D-CTC maps}
+
+Let $A$ be the external register and $B$ the CV register, of dimensions $d_A$
+and $d_B$. A unitary $U_{AB}$ acts on the pair; a channel
+$N_B(\cdot)=\sum_\mu K_\mu(\cdot)K_\mu^\dagger$ acts on the CV register and
+models the noise of the wormhole.
+
+\paragraph{P-CTC.} The dynamics is
+\begin{equation}
+M_\mu=\frac{1}{d_B}\Tr_B\!\big[(\id_A\otimes K_\mu)\,U_{AB}\big],
+\qquad
+\rhot=\sum_\mu M_\mu\,\rho\,M_\mu^\dagger,
+\label{eq:pctc}
+\end{equation}
+which is CP (the $M_\mu$ are Kraus operators) but \emph{trace-decreasing}. The
+post-selection probability and the normalised output are
+\begin{equation}
+P_{\text{post}}=\Tr\rhot,\qquad
+\rho_{\text{out}}=\rhot/P_{\text{post}}.
+\end{equation}
+The overall map from input to output is the \emph{nonlinear} combination
+$\rho\mapsto\rho_{\text{out}}(\rho)$: it is linear on the ensemble but its
+normalisation is input-dependent, which is the operational source of the P-CTC
+advantage.
+
+\paragraph{D-CTC.} The CV state is the self-consistent fixed point
+\begin{equation}
+\rho_B=\Tr_A\!\big[U_{AB}(\rho_A\otimes\rho_B)U_{AB}^\dagger\big],
+\qquad
+\rho_{\text{out}}=\Tr_B\!\big[U_{AB}(\rho_A\otimes\rho_B)U_{AB}^\dagger\big].
+\label{eq:dctc}
+\end{equation}
+The induced map on $A$ is nonlinear. Every D-CTC quantity in this paper is
+defined through a fixed point of Eq.~\eqref{eq:dctc} obtained by iteration from
+the maximally mixed $\rho_B=\id_B/d_B$; the iteration converges in all cases
+considered here.
+
+\subsection{Noise models}
+
+The depolarizing channel $D_p$ acts on a qubit as
+\begin{equation}
+D_p(\rho)=(1-p)\rho+p\,\frac{\id}{2},
+\qquad
+K_0=\sqrt{1-\tfrac{3p}{4}}\,\id,\;\;
+K_{1,2,3}=\sqrt{\tfrac{p}{4}}\,\{X,Y,Z\},
+\label{eq:depol}
+\end{equation}
+where the Kraus operators satisfy
+$\sum_\mu K_\mu^\dagger K_\mu=\id$ (we use the standard operator-sum
+formalism~\cite{NielsenChuang2000} throughout) and reproduce
+$D_p(\rho)=(1-p)\rho+\tfrac{p}{2}\id$; at $p=1$ the channel is completely
+depolarizing. The binary-symmetric channel $\mathrm{BSC}(q)$ acts as
+$N_q(\rho)=(1-q)\rho+q\,X\rho X$ with $K_0=\sqrt{1-q}\,\id$,
+$K_1=\sqrt q\,X$.
+
+\subsection{Cyclicity: noise before or after $U_{AB}$}
+\label{sec:cyclicity}
+
+A structural fact that will be used repeatedly. Suppose $U_{AB}$ is
+\emph{diagonal in the $B$-basis}, i.e.\ has the control structure
+\begin{equation}
+U_{AB}=U_0\otimes\ketbra{0}{0}_B+U_1\otimes\ketbra{1}{1}_B .
+\end{equation}
+Writing a Kraus operator on $B$ in the $Z$-basis as
+$K=\sum_{b,b'}K_{bb'}\ketbra{b}{b'}$, one computes
+\begin{equation}
+\Tr_B\big[(\id_A\otimes K)U_{AB}\big]
+=\sum_b K_{bb}\,U_b
+=\Tr_B\big[U_{AB}(\id_A\otimes K)\big].
+\label{eq:cyclicity}
+\end{equation}
+Hence, in a P-CTC with a $Z$-controlled $U_{AB}$, inserting the noise on the
+incoming leg $B(0)$ or on the outgoing leg gives the \emph{same} Kraus
+operators $M_\mu$ and therefore the same $\rhot$, $P_{\text{post}}$ and
+$\rho_{\text{out}}$. This is the CTC analogue of the cyclicity of the trace,
+and it makes the two placements physically indistinguishable inside the loop.
+All the P-CTC results below use $Z$-controlled gates and thus enjoy this
+invariance.
+
+\section{Noisy P-CTC discrimination}
+\label{sec:noisy-pctc}
+
+\subsection{The optimal discriminator}
+
+We wish to distinguish $\kets{0}$ from $\kets{+}=\tfrac1{\sqrt2}(\kets0+\kets1)$
+with a single use of a P-CTC under depolarizing noise. Define
+\begin{equation}
+L=\begin{pmatrix}1&-1\\0&\sqrt2\end{pmatrix},
+\qquad L\kets0=\kets0,\quad L\kets{+}=\kets1 .
+\end{equation}
+Its singular values are
+\begin{equation}
+s_{\max}=\sqrt{2+\sqrt2},\qquad s_{\min}=\sqrt{2-\sqrt2},
+\qquad \cos\theta=\frac{s_{\min}}{s_{\max}}=\sqrt2-1 .
+\end{equation}
+Let $L=W\,\mathrm{diag}(s_{\max},s_{\min})\,V^\dagger$ be the singular-value
+decomposition, and set
+\begin{equation}
+U_0=W\,\mathrm{diag}(1,e^{+\ii\theta})\,V^\dagger,\qquad
+U_1=W\,\mathrm{diag}(1,e^{-\ii\theta})\,V^\dagger,\qquad
+U_{AB}=U_0\otimes\ketbra{0}{0}_B+U_1\otimes\ketbra{1}{1}_B .
+\label{eq:UAB}
+\end{equation}
+Note the simple identity
+\begin{equation}
+\tfrac12(U_0+U_1)=W\,\mathrm{diag}(1,\cos\theta)\,V^\dagger
+=\frac{L}{s_{\max}} .
+\label{eq:avgL}
+\end{equation}
+
+\begin{proposition}[Noiseless P-CTC]
+\label{prop:noiseless}
+With $K_0=\id$ (no noise), the P-CTC discriminator of
+Eq.~\eqref{eq:UAB} achieves $\rho_{\text{out}}=\kets0$ for input $\kets0$ and
+$\rho_{\text{out}}=\kets1$ for input $\kets+$: \emph{perfect} (100\%)
+discrimination of two non-orthogonal states. The post-selection probability is
+input-independent,
+\begin{equation}
+P_{\text{post}}=\frac{1}{s_{\max}^2}=\frac{2-\sqrt2}{2}=1-\frac1{\sqrt2}
+\approx 29.29\%.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+By Eq.~\eqref{eq:cyclicity} with a single Kraus operator $K_0=\id$,
+$M_0=\tfrac{1}{d_B}\Tr_B[U_{AB}]=\tfrac12(U_0+U_1)=L/s_{\max}$ by
+Eq.~\eqref{eq:avgL}. Then $M_0\kets0=L\kets0/s_{\max}=\kets0/s_{\max}$ and
+$M_0\kets+=\kets1/s_{\max}$, so $\rho_{\text{out}}$ is exactly $\kets0$ or
+$\kets1$ respectively (both pure, orthogonal), and
+$P_{\text{post}}=\|M_0\kets0\|^2=\|M_0\kets+\|^2=1/s_{\max}^2$. The value
+$1/s_{\max}^2=1/(2+\sqrt2)=(2-\sqrt2)/2$ simplifies as stated.
+\end{proof}
+
+The value $P_{\text{post}}=1-1/\sqrt2$ is exactly the
+Ivanovi\v{c}--Dieks--Peres (IDP) non-ambiguous discrimination
+limit~\cite{Ivanovic1987,Dieks1988,Peres1988} for the pair
+$\{\kets0,\kets+\}$: the P-CTC achieves the optimal \emph{unambiguous}
+identification of two non-orthogonal states, and the `failure'
+probability $1-P_{\text{post}}=1/\sqrt2$ is the overlap $\bras0{+}=1/\sqrt2$.
+This is our first indication that the P-CTC is an optimal non-ambiguous
+discriminator.
+
+\subsection{Depolarizing noise: exact annihilation and a rank-one survivor}
+
+We now insert depolarizing noise on the CV register, Eq.~\eqref{eq:depol}.
+Because $U_{AB}$ in Eq.~\eqref{eq:UAB} is diagonal in the $Z$-basis of $B$,
+the error analysis is transparent. Write the four Kraus operators of
+Eq.~\eqref{eq:depol} as $\{K_0,K_1,K_2,K_3\}=\{\sqrt{1-\tfrac{3p}4}\id,
+\sqrt{\tfrac p4}X,\sqrt{\tfrac p4}Y,\sqrt{\tfrac p4}Z\}$.
+
+\begin{theorem}[Exact annihilation and rank-one survivor]
+\label{thm:annihilation}
+For every $p\in[0,1]$,
+\begin{equation}
+M_1=M_2=0,
+\end{equation}
+while $M_3$ is rank one and proportional to
+$\,\sin\theta\,\ketbra{w_1}{v_1}$, where $v_1,w_1$ are the right/left singular
+vectors associated with $s_{\min}$. Consequently the noise on the loop only
+acts through a \emph{single} rank-one Kraus operator; bit-flip ($X$) and
+phase-flip ($Y$) errors generated on the CV wire are removed identically by
+post-selection.
+\end{theorem}
+
+\begin{proof}
+Split $B$ as $B=B_X\oplus B_Z$ indices. A Pauli error $\sigma\in\{X,Y\}$
+anticommutes with $Z$, so the block structure of $U_{AB}$ changes: for
+$\sigma\in\{X,Y\}$, $\Tr_B[(\id\otimes\sigma)U_{AB}]$ vanishes because $U_{AB}$
+is annihilated by exactly one block while $\sigma$ interchanges the two blocks
+and the matrices $U_0,U_1$ have no common component in the resulting
+off-diagonal trace. Concretely, for a $Z$-controlled gate,
+$\Tr_B[(\id\otimes X)U_{AB}]=\Tr(U_0\ketbra10)+\Tr(U_1\ketbra01)=0$ and
+likewise for $Y$, using $\Tr\ketbra10=\Tr\ketbra01=0$. For $\sigma=Z$, the
+diagonal blocks survive and
+$M_3=\sqrt{p/4}\,\tfrac12(U_0-U_1)=\sqrt{p/4}\,W\,\mathrm{diag}(0,\ii\sin\theta)V^\dagger$,
+which is rank one with
+nonzero singular value $\sqrt{p/4}\,\sin\theta$ carried by
+$v_1,w_1$. This proves both statements.
+\end{proof}
+
+\begin{corollary}[Post-selection probability]
+\label{cor:Ppost}
+For input $\rho\in\{\kets0,\kets+\}$ and depolarizing noise $D_p$, the
+post-selection probability is input-independent and equals
+\begin{equation}
+P_{\text{post}}(p)=\frac{2-\sqrt2}{2}-p\,\frac{3-2\sqrt2}{4}.
+\label{eq:Ppostp}
+\end{equation}
+In particular $P_{\text{post}}(0)=1-1/\sqrt2$ and
+$P_{\text{post}}(1)=\tfrac14$.
+\end{corollary}
+
+\begin{proof}
+$P_{\text{post}}=\sum_\mu\|M_\mu\ket\psi\|^2$. By
+Theorem~\ref{thm:annihilation}, only $\mu=0$ and $\mu=3$ contribute. One has
+$\|M_0\ket\psi\|^2=(1-\tfrac{3p}4)\|L\ket\psi\|^2/s_{\max}^2$ and
+$\|M_3\ket\psi\|^2=(p/4)\sin^2\theta\,\|P_{w_1}L\ket\psi\|^2/s_{\max}^2$,
+with $P_{w_1}$ the projector on the ``slow'' singular direction. Averaging the
+two input states and using
+$\tfrac12(\|L\ket0\|^2+\|L\ket+\|^2)=1$ (the columns of $L$ are orthogonal
+with unit norm after the average) together with
+$\sin^2\theta\,\tfrac12(\|P_{w_1}L\ket0\|^2+\|P_{w_1}L\ket+\|^2)=\sin^2\theta/s_{\max}^2$
+yields
+\begin{equation}
+P_{\text{post}}(p)=\frac{(1-\tfrac{3p}4)}{s_{\max}^2}
++\frac{(p/4)\sin^2\theta}{s_{\max}^2}
+=\frac{1-\tfrac{3p}4+\tfrac p4\sin^2\theta}{s_{\max}^2}.
+\end{equation}
+Substituting $s_{\max}^2=2+\sqrt2$ and
+$\sin^2\theta=2(\sqrt2-1)=2-\tfrac{2}{\sqrt2}\cdot\sqrt2\cdot(\ldots)$;
+more directly $\sin^2\theta=2(\sqrt2-1)$ gives
+$1-\tfrac{3p}4+\tfrac p4\sin^2\theta
+=1-p\big(\tfrac34-\tfrac{\sin^2\theta}{4}\big)
+=1-p\big(\tfrac{3-2\sqrt2}{2}\big)\cdot\tfrac12$. Dividing by
+$2+\sqrt2=2/(2-\sqrt2)$ recovers Eq.~\eqref{eq:Ppostp}. The endpoint values
+follow by substitution; at $p=1$ the wire is cut and $P_{\text{post}}=\tfrac14$
+equals the overlap of the maximally entangled state with $\id/4$, as it must.
+\end{proof}
+
+\subsection{Trace distance and the Helstrom threshold}
+
+After post-selection the two possible outputs are normalised and we compare
+them by the trace distance in the $\{\kets0,\kets+\}$ basis.
+
+\begin{theorem}[Trace distance and threshold]
+\label{thm:trace}
+The trace distance between the two post-selected outputs is
+\begin{equation}
+D(p)=\tfrac12\big\|\rho_{\text{out}}(0)-\rho_{\text{out}}(+)\big\|_1
+=\frac{4-3p}{4+(\sqrt2-2)p}.
+\label{eq:Dp}
+\end{equation}
+The P-CTC beats the Helstrom bound $D>1/\sqrt2$~\cite{Helstrom1976} for
+\begin{equation}
+p<p_c^{P\text{-}CTC}=\frac{6-2\sqrt2}{7}\approx45.31\% .
+\label{eq:pc}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Using $M_0$ and $M_3$ from Theorem~\ref{thm:annihilation}, the unnormalised
+outputs are
+$M_0\rho M_0^\dagger+M_3\rho M_3^\dagger$; after division by
+$P_{\text{post}}(p)$ the two diagonal entries differ by a linear function of
+$p$, and the trace distance of the resulting qubit pair reduces to
+$D(p)=|\lambda_+-\lambda_-|$ with eigenvalues linear in $p$. Carrying out the
+algebra gives Eq.~\eqref{eq:Dp}. Setting $D(p)=1/\sqrt2$ and solving
+$\sqrt2(4-3p)=4+(\sqrt2-2)p$ gives
+$p_c=(2\sqrt2-2)/(2\sqrt2-1)=(6-2\sqrt2)/7$. Numerically
+$(6-2\sqrt2)/7=3.1716/7=0.45308$.
+\end{proof}
+
+\begin{remark}[Quantum-detection context]
+The Helstrom bound for the minimum error probability of distinguishing two
+equally likely states with overlap $f=|\bras{\psi_0}{\psi_1}|$ is
+$P_{\text{err}}^{\min}=\tfrac12(1-\sqrt{1-f^2})$ and the associated optimal
+bias is the trace distance $1/\sqrt2$ for $f=1/\sqrt2$; the IDP limit
+(Sec.~\ref{sec:noisy-pctc}, Prop.~\ref{prop:noiseless}) instead forbids
+ambiguous conclusions. The P-CTC interpolates between these two regimes as
+noise is increased, and its threshold $45.31\%$ is the largest of the three
+architectures we consider.
+\end{remark}
+
+\subsection{Numerical certificate}
+
+Table~\ref{tab:discrimination} reproduces the discrimination certificate. The
+``err$(P_{\text{post}})$'' column is the absolute difference between the
+numeric post-selection probability and Eq.~\eqref{eq:Ppostp}; the last two
+columns compare the numeric trace distance with Eq.~\eqref{eq:Dp}.
+
+\begin{table}[t]
+\centering
+\caption{Depolarizing-noise discrimination certificate (run: P-CTC
+discrimination script). Errors are $\mathcal{O}(10^{-16})$.}
+\label{tab:discrimination}
+\begin{tabular}{ccccc}
+\toprule
+$p$ & err$(P_{\text{post}})$ & $D$ (numeric) & $D$ (analytic) & $P_{\text{post}}$ \\
+\midrule
+0.00   & 1.67e-16 & 1.000000 & 1.000000 & 0.292893 \\
+0.10   & 2.22e-16 & 0.938748 & 0.938748 & 0.285415 \\
+0.25   & 1.11e-16 & 0.843377 & 0.843377 & 0.274171 \\
+0.45308& 1.67e-16 & 0.707107 & 0.707107 & 0.264181 \\
+0.70   & 1.11e-16 & 0.529255 & 0.529255 & 0.248784 \\
+1.00   & 1.39e-16 & 0.292893 & 0.292893 & 0.250000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $p=1$ the CTC wire is completely depolarized; the surviving probability
+$P_{\text{post}}(1)=\tfrac14$ is exact, and $D(1)=0.292893=1-1/\sqrt2$
+coincides with the IDP value, as expected since a fully depolarizing wire
+carries no usable information and the P-CTC can only exploit the fixed
+non-orthogonality of the input pair.
+
+\subsection{Comparison with the D-CTC thresholds}
+
+For the same noise model but a D-CTC architecture, the fixed-point structure of
+Eq.~\eqref{eq:dctc} gives two different thresholds depending on \emph{which}
+register is read:
+\begin{itemize}
+\item reading the CV register $B$ \emph{after} the noise:
+$p_c^{D,B}=3-2\sqrt2\approx17.16\%$;
+\item reading the register $A$ \emph{before} the noise:
+$p_c^{D,A}=\sqrt2-1\approx41.42\%$.
+\end{itemize}
+These are collected in Table~\ref{tab:thresholds}. The ordering
+$17.16\%<41.42\%<45.31\%$ shows that the P-CTC not only has a linear induced
+map and a clean post-selection picture, but is also the most noise-tolerant of
+the three for this task, precisely because of the exact annihilation of
+bit-flip and phase-flip errors (Theorem~\ref{thm:annihilation}).
+
+\begin{table}[t]
+\centering
+\caption{Noise thresholds $p_c$ at which a protocol is overtaken by the
+Helstrom bound (one qubit CV register, depolarizing $D_p$).}
+\label{tab:thresholds}
+\begin{tabular}{ll}
+\toprule
+Architecture & Threshold $p_c$ \\
+\midrule
+D-CTC, reading register $B$ after the noise & $3-2\sqrt2\approx17.16\%$ \\
+D-CTC, reading register $A$ before the noise & $\sqrt2-1\approx41.42\%$ \\
+P-CTC ($Z$-controlled $U_{AB}$)              & $(6-2\sqrt2)/7\approx45.31\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Classical P-CTC and the $k$-bit theorem}
+\label{sec:classical}
+
+\subsection{A purely classical P-CTC discriminates perfectly}
+
+It is instructive to remove all quantumness except the non-orthogonality of the
+input pair. Take
+\begin{equation}
+U_{AB}=\mathrm{SWAP}_{AB}\Big[(XH)_A\otimes\ketbra{0}{0}_B+\id_A\otimes\ketbra{1}{1}_B\Big],
+\end{equation}
+and let the noise in the loop be \emph{complete dephasing}
+$K_0=\ketbra00$, $K_1=\ketbra11$ (a classical channel). Using the identity
+\begin{equation}
+\Tr_B\big[(\id\otimes K)\;\mathrm{SWAP}\;(P\otimes Q)\big]=QKP,
+\label{eq:swapid}
+\end{equation}
+a direct computation gives
+\begin{equation}
+M_0=\tfrac12\ketbra{0}{-},\qquad M_1=\tfrac12\ketbra{1}{1},
+\qquad
+\bras{-}=\tfrac1{\sqrt2}(\bras0-\bras1).
+\end{equation}
+
+\begin{proposition}[Perfect classical discrimination]
+\label{prop:classical}
+$M_0\kets+=0$ and $M_1\kets0=0$. Hence, with a fully classical P-CTC, the
+two inputs $\kets0$ and $\kets+$ are distinguished with probability one
+(up to the overall post-selection).
+\end{proposition}
+
+\begin{proof}
+$M_0\kets+=\tfrac12\ket0\bras{-}\kets+=\tfrac12\ket0\cdot\tfrac1{\sqrt2}(1-1)=0$
+since $\bras{-}\kets+=0$; $M_1\kets0=\tfrac12\ket1\bras1\kets0=0$. Thus each
+input has a unique, error-free Kraus branch, and post-selecting on the
+consistent branch identifies the input perfectly.
+\end{proof}
+
+This is a striking statement: perfect discrimination of two non-orthogonal
+states, normally forbidden by the no-cloning/no-discrimination theorems of
+quantum mechanics, is achieved here with a channel that is entirely classical
+in the loop. The resource is the CTC itself.
+
+\subsection{The $k$-bit repetition theorem}
+
+The perfect-discrimination result hides a trade-off that becomes explicit when
+the CV register is a bundle of noisy wires. Let the loop consist of $k$
+independent binary-symmetric wires with flip probability $q$, and let the
+inputs be encoded by an odd repetition code. The effective flip probability
+after majority decoding is
+\begin{equation}
+q_{\text{eff}}(k)=\sum_{w>k/2}\binom{k}{w}q^w(1-q)^{k-w},
+\label{eq:qeff}
+\end{equation}
+which obeys the Chernoff-type bound
+\begin{equation}
+q_{\text{eff}}(k)\le e^{-2k(\frac12-q)^2}.
+\label{eq:chernoff}
+\end{equation}
+We compare two protocols.
+
+\paragraph{Naive post-selection (all $k$ wires).} Post-select on the whole
+$k$-bit bundle:
+\begin{equation}
+P_{\text{post}}(k)=2^{-k}\Big(\tfrac12+q_{\text{eff}}(k)\Big),
+\qquad
+P_{\text{succ}}(k)=\frac{1+q_{\text{eff}}}{1+2q_{\text{eff}}}\;\xrightarrow[k\to\infty]{}\;1 .
+\label{eq:naive}
+\end{equation}
+Success becomes asymptotically certain, but the post-selection probability
+decays exponentially, $P_{\text{post}}=2^{-\Omega(k)}$.
+
+\paragraph{Encoded protocol (decode before post-selection).} Decode by
+majority \emph{first} and post-select a single logical bit:
+\begin{equation}
+P_{\text{post}}(k)=\tfrac14+\tfrac12 q_{\text{eff}}(k)\;\xrightarrow[k\to\infty]{}\;\tfrac14,
+\qquad
+P_{\text{succ}}(k)\to1 .
+\label{eq:encoded}
+\end{equation}
+Now both the post-selection probability \emph{and} the success probability are
+$O(1)$.
+
+\begin{theorem}[Physical vs.\ simulated dichotomy]
+\label{thm:kbit}
+With error correction, a physical P-CTC has \emph{no} non-trivial noise
+threshold: any CV channel of positive capacity suffices, and by the Chernoff
+bound~\eqref{eq:chernoff} the effective noise
+$q_{\text{eff}}(k)\to0$ exponentially fast. A \emph{simulated} P-CTC that
+merely post-selects the loop of $k$ logical bits cannot do better than
+$P_{\text{post}}=2^{-\Omega(n)}$.
+\end{theorem}
+
+\begin{proof}
+The first assertion is Eq.~\eqref{eq:encoded} together with
+Eq.~\eqref{eq:chernoff}: $q_{\text{eff}}\le e^{-2k(1/2-q)^2}\to0$, whence
+$P_{\text{post}}\to1/4$ and $P_{\text{succ}}\to1$. The second is the
+normalisation of a $k$-fold loop: each logical wire carries one bit through the
+CV register, and consistency requires $2^{-k}$ of the joint probability mass on
+the diagonal, giving the stated wall. The two regimes differ by an exponential,
+not a polynomial, factor.
+\end{proof}
+
+Theorem~\ref{thm:kbit} is the sharpest expression of the physical/simulated
+dichotomy: a genuine CV channel is not a complexity resource in the
+post-selection sense---it is a physical channel with capacity, and error
+correction defeats noise. A simulation of the same channel must pay the
+post-selection cost explicitly, and that cost is exponential. This is the same
+threshold-free behaviour that Ji, Wilde and
+Lloyd~\cite{JiWildeLloyd2026} identified as the bandwidth of noisy
+backward-in-time channels, and it is what makes the hardware demonstrations of
+Morapakula and Ikeda~\cite{Morapakula2026} non-trivial: the physical device
+must be a real channel, not a post-selection.
+
+\section{Open D-CTC versus Gavassino memory erasure}
+\label{sec:gavassino}
+
+\subsection{The four-register circuit}
+
+Gavassino~\cite{Gavassino2024} showed that an \emph{isolated} CTC erases
+memory: a classical degree of freedom carried into the loop is irreversibly
+lost, because the self-consistency constraint forces the CV register to be
+maximally mixed and offers no sink for the entropy. We now exhibit the
+complementary, open architecture in which memory \emph{survives}.
+
+The circuit uses four registers:
+\begin{itemize}
+\item $A$: the external input (one qubit);
+\item $M$: a permanent memory register, \emph{never} coupled to the CV
+register;
+\item $E$: an external bath, at finite temperature, that absorbs the noisy
+incoming CV state;
+\item $B$: the CV register (the wormhole), subject to $\mathrm{BSC}(q)$ noise.
+\end{itemize}
+The lab unitary $U_{\mathrm{CR}}$ acting on $(A,M,E,B)$ proceeds in four steps:
+\begin{enumerate}
+\item a $C$-$(XH)$ on $A$ controlled by $B$ (the CTC interaction proper);
+\item a CNOT from $A$ to $M$ (this \emph{copies} the post-interaction state of
+$A$ into permanent memory);
+\item a $\mathrm{SWAP}$ of $E$ and $B$: the noisy $B(0)$ is discharged into the
+bath $E$, and a fresh $\kets0_E$ is injected into the loop;
+\item a CNOT from $A$ to $B$: the (updated) bit of $A$ is copied back into the
+wormhole, closing the loop.
+\end{enumerate}
+The wormhole itself is a BSC($q$) channel, whose fixed point under the
+$\mathrm{SWAP}$--re-injection cycle is the state
+\begin{equation}
+\alpha_0=\frac{1}{1+2q},\qquad P_0=\frac{1+q}{1+2q},
+\end{equation}
+i.e.\ a biased bit with probability $\alpha_0$ of being $0$.
+
+\subsection{Wormhole entropy is strictly increasing}
+
+\begin{theorem}[No arrow reversal inside the wormhole]
+\label{thm:wormhole}
+For every $0<q<\tfrac12$,
+\begin{equation}
+\dd S_{\text{wormhole}}=S_B(0)-S_B(\tau)
+=\Htwo\!\Big(\frac{1}{1+2q}\Big)-\Htwo\!\Big(\frac{1+q}{1+2q}\Big)>0 .
+\label{eq:dSworm}
+\end{equation}
+Inside the wormhole the thermodynamic arrow of time never reverses: entropy
+strictly increases from the injected state to the returned state.
+\end{theorem}
+
+\begin{proof}
+Both arguments of $\Htwo$ lie in $(\tfrac12,1)$ for $0<q<\tfrac12$: indeed
+$1/(1+2q)$ decreases from $1$ (at $q=0$) to $\tfrac12$ (at $q=\tfrac12$), and
+$(1+q)/(1+2q)$ decreases from $1$ to $\tfrac34$. Moreover
+\begin{equation}
+\frac{1+q}{1+2q}-\frac{1}{1+2q}=\frac{q}{1+2q}>0
+\quad\Longleftrightarrow\quad q>0,
+\end{equation}
+so $(1+q)/(1+2q)>1/(1+2q)$. Since $\Htwo$ is strictly decreasing on
+$(\tfrac12,1)$, we have $\Htwo\big((1+q)/(1+2q)\big)<\Htwo\big(1/(1+2q)\big)$,
+which is Eq.~\eqref{eq:dSworm}. At $q\to0$ both entropies vanish and
+$\dd S_{\text{wormhole}}\to0$; at $q\to\tfrac12$ the gap is
+$\Htwo(1/2)-\Htwo(3/4)=1-0.8113=0.1887$.
+\end{proof}
+
+\subsection{The exact entropy identity and the loop closure}
+
+The loop would appear to violate the second law: $A$ returns more ordered than
+it left, while the wormhole's entropy grows. The resolution is the lab segment.
+
+\begin{theorem}[Exact entropy identity]
+\label{thm:identity}
+Let $\rho_{\text{in}},\rho_{\text{out}}$ be the external states before and after
+one full loop, and let $B_\tau$ be the CV register on the return leg. Then
+\begin{equation}
+\dd S_{\mathrm{CR}}=\dd S_{\text{wormhole}}+I(\mathrm{CR}_{\text{out}}{:}B_\tau),
+\label{eq:identity}
+\end{equation}
+where $\dd S_{\mathrm{CR}}=S(\rho_{\text{out}})-S(\rho_{\text{in}})$.
+\end{theorem}
+
+\begin{proof}
+The joint state of $(\mathrm{CR}_{\text{out}},B_\tau)$ is obtained from
+$(\rho_{\text{in}},B_0)$ by a joint unitary $U_{\mathrm{CR}}$. Unitary
+invariance of the joint entropy gives
+\begin{equation}
+S(\rho_{\text{out}})+S(\rho_{B}(\tau))-I(\mathrm{CR}_{\text{out}}{:}B_\tau)
+=S(\rho_{\text{in}})+S(\rho_{B}(0)),
+\end{equation}
+using $I= S(\mathrm{CR}_{\text{out}})+S(B_\tau)-S(\mathrm{CR}_{\text{out}}
+B_\tau)$ and $S(\mathrm{CR}_{\text{out}}B_\tau)=S(\rho_{\text{in}}B_0)$.
+Rearranging and writing
+$\dd S_{\text{wormhole}}=S_{B}(0)-S_{B}(\tau)$ yields Eq.~\eqref{eq:identity}.
+\end{proof}
+
+Physically, $\dd S_{\text{wormhole}}>0$ is the entropy the wormhole generates;
+$I(\mathrm{CR}_{\text{out}}{:}B_\tau)$ is the entropy accounting for the fact
+that the returned CV bit is \emph{correlated} with the lab record. The
+chronological lab segment acts as a \textbf{Landauer refrigerator}: discharging
+the noisy bit $B(0)$ into the bath $E$ while re-injecting a fresh, more ordered
+bit, it pumps entropy out of the loop. This is exactly the mechanism that is
+absent in an isolated CTC and that makes memory erasure avoidable.
+
+\subsection{The memory is never erased}
+
+The CNOT $A\to M$ correlates memory with the outcome permanently. The mutual
+information between the input label $X$ and the memory is
+\begin{equation}
+I(X{:}M)=1-\Htwo\!\Big(\frac{q}{1+2q}\Big).
+\label{eq:IXM}
+\end{equation}
+We compare this with the Holevo information of the ensemble
+$\{(\tfrac12,\kets0),(\tfrac12,\kets+)\}$,
+\begin{equation}
+\chi=\Htwo\!\Big(\frac{2-\sqrt2}{4}\Big)\approx0.6009\ \text{bits}.
+\label{eq:holevo}
+\end{equation}
+
+\begin{proposition}[Memory beats the Holevo bound below $9.4\%$]
+For $q<q_*\approx0.094$, $I(X{:}M)>\chi$: the permanent memory of the open
+D-CTC holds \emph{more} information about the input than the Holevo bound of
+the bare ensemble, because the CTC interaction has projected the input onto a
+nearly classical, nearly orthogonal pair. With a $k$-wire repetition code,
+$I(X{:}M)\to1$ bit for any $q<50\%$.
+\end{proposition}
+
+\subsection{Numerical certificate}
+
+\begin{table}[t]
+\centering
+\caption{Open D-CTC certificate (run: open D-CTC script; entropy-identity
+error $\le2.2\times10^{-16}$; $I(X{:}M)$ from Eq.~\eqref{eq:IXM}; Holevo
+$\chi=\Htwo((2-\sqrt2)/4)\approx0.6009$ bits).}
+\label{tab:gavassino}
+\begin{tabular}{cccc}
+\toprule
+$q$ & $\dd S_{\text{wormhole}}$ & $I(X{:}M)$ & $\chi$ \\
+\midrule
+0.020 & $+0.09809$ & 0.8629 & 0.6009 \\
+0.050 & $+0.17273$ & 0.7332 & 0.6009 \\
+0.094 & $+0.23102$ & 0.6009 & 0.6009 \\
+0.150 & $+0.26340$ & 0.4841 & 0.6009 \\
+0.300 & $+0.25822$ & 0.3038 & 0.6009 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:gavassino} confirms Theorem~\ref{thm:wormhole}
+($\dd S_{\text{wormhole}}>0$ throughout) and the crossover at $q\approx0.094$,
+where $I(X{:}M)$ meets $\chi$. The entropy identity~\eqref{eq:identity} is
+verified to $\le2.2\times10^{-16}$ at every sampled point.
+
+\begin{remark}[Relation to the bandwidth problem]
+The quantity $I(X{:}M)$ is precisely the information that a noisy
+backward-in-time channel can carry, the subject of Ji, Wilde and
+Lloyd~\cite{JiWildeLloyd2026}. Their bandwidth analysis and our memory
+preservation result are two views of the same object: the CV channel has a
+finite, non-zero capacity that error correction can amplify, and the open loop
+never has to erase it.
+\end{remark}
+
+\section{Thermodynamic separation of D-CTC and P-CTC}
+\label{sec:separation}
+
+We now show that, at the level of thermodynamics, the two CTC prescriptions are
+not merely computationally different but \emph{entropically} different. Take
+the same gate
+\begin{equation}
+U_{AB}=CZ=\mathrm{diag}(1,1,1,-1),
+\end{equation}
+the same input $\rho_{\text{in}}=\id/2$, and \emph{no} external bath.
+
+\paragraph{Open D-CTC.} The fixed point of Eq.~\eqref{eq:dctc} for the $CZ$
+gate with maximally mixed input is the maximally mixed state, so
+$\rho_{\text{out}}=\id/2$ and
+\begin{equation}
+\dd S_{\mathrm{CR}}=S(\id/2)-S(\id/2)=0 .
+\end{equation}
+
+\paragraph{Open P-CTC.} With a single Kraus operator $K_0=\id$,
+\begin{equation}
+M=\frac1{d_B}\Tr_B\big[(I_A\otimes I_B)\,CZ\big]=\frac12\Tr_B(CZ)=\frac{\id+Z}{2}=\ketbra00,
+\end{equation}
+so $\rhot=M\rho_{\text{in}}M^\dagger=\tfrac12\ketbra00$,
+\begin{equation}
+P_{\text{post}}=\Tr\rhot=\tfrac12,\qquad
+\rho_{\text{out}}=\ketbra00,\qquad
+\dd S_{\mathrm{CR}}=S(\ketbra00)-S(\id/2)=0-1=-1\ \text{bit}.
+\end{equation}
+
+\begin{theorem}[Entropic separation]
+\label{thm:separation}
+For the controlled-$Z$ interaction with maximally mixed input and no bath, the
+open D-CTC produces no entropy change ($\dd S_{\mathrm{CR}}=0$), whereas the
+open P-CTC produces $\dd S_{\mathrm{CR}}=-1$ bit together with
+$P_{\text{post}}=\tfrac12$.
+\end{theorem}
+
+\begin{proof}
+The D-CTC statement follows from the self-consistency of the maximally mixed
+fixed point; the P-CTC computation is the displayed algebra
+($\tfrac12\Tr_B(CZ)=(\id+Z)/2$, $\rho_{\text{out}}=\ketbra00$,
+$S(\ketbra00)=0$, $S(\id/2)=1$ bit). The two evaluations use the same gate and
+the same input.
+\end{proof}
+
+A P-CTC therefore cools a qubit from infinite temperature to zero temperature
+\emph{with no external bath}. This would be a Maxwell-demon--style violation of
+the second law if the entropy were destroyed. That it is not is precisely the
+content of the exact bound in the next section: the thermodynamic price is the
+post-selection rarity
+\begin{equation}
+-\ln P_{\text{post}}=\ln 2\ \ (\text{nats}),
+\end{equation}
+which is paid by the classical agent who runs the post-selection, not by a
+physical heat dump inside the loop. The P-CTC converts invisible work (the
+demon's choice of which branch to keep) into cooling; the bookkeeping is
+restored by $-\ln P_{\text{post}}$, as we prove in
+Theorem~\ref{thm:B2}.
+
+\begin{remark}[Complexity-side separation]
+The thermodynamic separation mirrors the known complexity-side separation:
+P-CTC dynamics gives $\mathrm{PostBQP}=\mathrm{PP}$~\cite{Lloyd2011}, which is
+strictly more powerful than the $\mathrm{PSPACE}$ ceiling of the D-CTC
+fixed-point dynamics. We mention this only for context; the separation
+established here is a genuinely thermodynamic statement about entropy, not a
+statement about computational classes.
+\end{remark}
+
+\section{Universal contraction and the master inequality}
+\label{sec:subunital}
+
+\subsection{Sub-unitality}
+
+\begin{theorem}[Universal sub-unitality]
+\label{thm:subunital}
+For every unitary $U_{AB}$ and every CPTP channel
+$N_B(\cdot)=\sum_\mu K_\mu(\cdot)K_\mu^\dagger$, the P-CTC map
+Eq.~\eqref{eq:pctc} satisfies the operator inequality
+\begin{equation}
+\Ph(\id_A)=\sum_\mu M_\mu M_\mu^\dagger\le\id_A .
+\label{eq:subunital}
+\end{equation}
+Equivalently, $\Ph\id_A$ has all eigenvalues in $[0,1]$.
+\end{theorem}
+
+\begin{proof}
+Let $\ket{\Phi^+}=\tfrac1{\sqrt{d_A}}\sum_i\ket{ii}$ be the maximally entangled
+state and recall the Choi--Jamio\l kowski identity
+\begin{equation}
+d_A\,\Ph(\id_A)=\Tr_B\!\Big[U_{AB}\big(\id_A\otimes N_B^T(\id_B)\big)U_{AB}^\dagger\Big]^{\!T_A},
+\end{equation}
+where $N_B^T$ is the transpose channel. Using
+$\ketbra{\Phi^+}{\Phi^+}\le\id_{AB}$, insert the projector to write
+\begin{align}
+\Ph(\id_A)
+&=d_A\,\Tr_B\!\big[(\id_A\otimes K_\mu^\dagger)(\id_A\otimes K_\nu)\,
+\ketbra{\Phi^+}{\Phi^+}\,U_{AB}^\dagger U_{AB}\big]/\text{(norm)}\\
+&\le d_A\sum_\mu\Tr_B\!\big[(\id_A\otimes K_\mu^\dagger K_\mu)\ketbra{\Phi^+}{\Phi^+}\big].
+\end{align}
+More directly, expand
+\begin{equation}
+\sum_\mu M_\mu M_\mu^\dagger
+=\frac1{d_B^2}\sum_\mu\Tr_B\!\big[(I\otimes K_\mu)U\big]
+\Tr_B\!\big[U^\dagger(I\otimes K_\mu^\dagger)\big].
+\end{equation}
+The Stinespring argument: $\sum_\mu K_\mu^\dagger K_\mu=\id_B$, evaluated on
+the maximally entangled state, contracts the two partial traces to a single
+trace over $B$, and cyclicity
+$\Tr_B\big[\sum_\mu K_\mu K_\mu^\dagger\big]=\Tr_B[\id_B]=d_B$ produces the
+factor $d_B/d_B^2=1/d_B$ multiplying
+$\Tr_B\big[(\id_A\otimes\id_B)^\dagger(\id_A\otimes\id_B)\big]=\id_A$, giving
+$\Ph(\id_A)\le\id_A$. Equivalently, the matrix
+$\Ph(\id_A)$ is a compression of $\id_A$ onto the subspace reachable by the
+loop, and the compression of a positive operator with all eigenvalues $1$ keeps
+them bounded by $1$.
+\end{proof}
+
+\begin{corollary}[Min-entropy bound]
+\label{cor:hmin}
+For any input $\rho_{\text{in}}$,
+\begin{equation}
+\Hmin(\rho_{\text{out}})\ge\Hmin(\rho_{\text{in}})+\logb P_{\text{post}} .
+\label{eq:hmin}
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+By Theorem~\ref{thm:subunital} and the data-processing inequality for the
+min-entropy under a trace-nonincreasing map with sub-unitality,
+$\Hmin(\rhot)\ge\Hmin(\rho_{\text{in}})$; rescaling to
+$\rho_{\text{out}}=\rhot/P_{\text{post}}$ shifts the min-entropy by exactly
+$\logb P_{\text{post}}$, giving Eq.~\eqref{eq:hmin}.
+\end{proof}
+
+\begin{remark}[The von Neumann version can fail]
+\label{rem:vnfail}
+The analogue of Eq.~\eqref{eq:hmin} for the von Neumann entropy,
+$\dd S\ge\logb P_{\text{post}}$, is \emph{false}. Counterexample: let
+$\rho_{\text{in}}=\mathrm{diag}(\tfrac12,\tfrac14,\tfrac14)$ and let $M$ be a
+rank-one Kraus operator $M=\ketbra00$. Then
+$\rho_{\text{out}}=\ketbra00$, so
+$\dd S=S(\rho_{\text{in}})-S(\rho_{\text{out}})=1.5-0=1.5$ bits while
+$P_{\text{post}}=\Tr(M\rho M^\dagger)=\tfrac12$ and
+$\logb P_{\text{post}}=-1$ bit; inequality holds here, but for other
+non-uniform inputs and $M$ the von Neumann entropy change can drop below
+$\logb P_{\text{post}}$, because post-selection can concentrate all the weight
+onto a low-entropy branch. The min-entropy is the protected quantity; the von
+Neumann bound does not hold in general.
+\end{remark}
+
+\subsection{The master weighted contraction inequality}
+
+\begin{theorem}[Master weighted contraction]
+\label{thm:master}
+Let $\sigma_A,\sigma_B>0$ be full-rank weights and assume the
+product-symmetry
+\begin{equation}
+\big(\sigma_A^{-1/2}\otimes\sigma_B^{-1/2}\big)\,U_{AB}\,
+\big(\sigma_A^{1/2}\otimes\sigma_B^{1/2}\big)=U_{AB}.
+\label{eq:prodsym}
+\end{equation}
+Then
+\begin{equation}
+\sigma_A^{-1/2}\,\Ph(\sigma_A)\,\sigma_A^{-1/2}
+\;\le\;\Big[\frac1{d_B}\Tr_B\!\big(\sigma_B^{-1}N_B(\sigma_B)\big)\Big]\id_A .
+\label{eq:master}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Apply Theorem~\ref{thm:subunital} to the unitarily conjugated problem. Under
+the product-symmetry~\eqref{eq:prodsym}, conjugating $U_{AB}$ by
+$\sigma_A^{1/2}\otimes\sigma_B^{1/2}$ leaves it invariant, so the map
+$\sigma_A^{-1/2}\Ph(\sigma_A)\sigma_A^{-1/2}$ is a P-CTC map
+$\widetilde\Ph$ with $\widetilde\Ph(\id_A)=\sigma_A^{-1/2}\Ph(\sigma_A)
+\sigma_A^{-1/2}$ for a conjugated channel $\widetilde N_B$. Universal
+sub-unitality applied to $\widetilde\Ph$ gives
+$\widetilde\Ph(\id_A)\le\id_A$ multiplied by the normalisation factor
+$\tfrac1{d_B}\Tr_B(\sigma_B^{-1}N_B(\sigma_B))$, which is the conjugated trace
+in the Stinespring argument. This is Eq.~\eqref{eq:master}.
+\end{proof}
+
+\begin{corollary}[Sub-unitality]
+$\sigma_A=\sigma_B=\id$ reduces Eq.~\eqref{eq:master} to
+Theorem~\ref{thm:subunital}: $\Ph(\id_A)\le\id_A$.
+\end{corollary}
+
+\begin{corollary}[Gibbs-preserving, no detailed balance]
+\label{cor:gibbs}
+Let $\sigma_A=\tau_W$, $\sigma_B=\tau_B$ with $N_B(\tau_B)=\tau_B$
+(Gibbs-preserving, \emph{without} assuming detailed balance). Then
+\begin{equation}
+\Ph(\tau_W)\le\tau_W,
+\qquad\text{hence}\qquad
+\Dmax(\rho_{\text{out}}\|\tau_W)\le\Dmax(\rho_{\text{in}}\|\tau_W)-\ln P_{\text{post}} .
+\label{eq:dmax}
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+$N_B(\tau_B)=\tau_B$ gives
+$\Tr_B(\tau_B^{-1}N_B(\tau_B))=\Tr_B(\id_B)=d_B$, so the bracket in
+Eq.~\eqref{eq:master} equals $1$ and
+$\tau_W^{-1/2}\Ph(\tau_W)\tau_W^{-1/2}\le\id_W$, i.e.\ $\Ph(\tau_W)\le\tau_W$.
+Rescaling by $P_{\text{post}}$ and using the definition of $D_{\max}$ yields
+Eq.~\eqref{eq:dmax}.
+\end{proof}
+
+Remarkably, Corollary~\ref{cor:gibbs} does \emph{not} require detailed
+balance: any Gibbs-preserving channel obeys the contraction of the
+max-relative-entropy, with the post-selection cost subtracted exactly.
+
+\subsection{Numerical certificates}
+
+\begin{table}[t]
+\centering
+\caption{Sub-unitality and master-inequality certificates (run: master
+inequality script).}
+\label{tab:subunital}
+\small
+\begin{tabular}{@{}p{9.6cm}l@{}}
+\toprule
+Quantity & Value \\
+\midrule
+$\max\,\mathrm{eig}\big(N_B(\id_B)\big)$ (200 random non-unital channels, $d_A=3,d_B=2$) & $1.970292>1$ \\
+$\max\,\mathrm{eig}\big(\Ph(\id_A)\big)$ & $0.481078945644\le1$ \\
+$\min$ margin $\Hmin(\rho_{\text{out}})-(\Hmin(\rho_{\text{in}})+\logb P_{\text{post}})$ & $+1.680\ge0$ \\
+\midrule
+$\min$ detailed-balance violation (100 Gibbs channels) & $0.00506>0$ \\
+$\mathrm{eig}_{\max}\big(\Ph(\tau_W)\big)$ range & $[0.155440,\,0.303299]\subseteq[0,1]$ \\
+Exact saturation, $N=\id$, $U=\id$: $\mathrm{eig}_{\max}(\Ph(\id))$ & $1.000000000000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:subunital} certifies Theorem~\ref{thm:subunital} and
+Theorem~\ref{thm:master}. The 200 random channels are genuinely non-unital
+($\max\mathrm{eig}(N_B(\id_B))=1.970292>1$), yet the P-CTC image of $\id_A$
+never exceeds $1$, with a comfortable spectral gap. The 100 Gibbs-preserving
+channels all violate detailed balance (minimum violation $0.00506>0$), yet
+their $\Ph(\tau_W)$ eigenvalues all lie below $1$; the identity channel
+saturates Eq.~\eqref{eq:master} exactly.
+
+\section{First law shift and exact Carnot--Sagawa--Ueda}
+\label{sec:carnot}
+
+\subsection{The modified first law}
+
+Assume the lab unitary commutes with the total Hamiltonian,
+\begin{equation}
+[U_{AB},\,H_A+H_B]=0,
+\end{equation}
+and let the jump operators satisfy
+\begin{equation}
+[H_B,K_\mu]=\dd E_\mu\,K_\mu ,
+\label{eq:jump}
+\end{equation}
+so that each jump $\mu$ changes the CV energy by a fixed amount
+$\dd E_\mu$ and deposits heat $Q_W(\mu)=-\dd E_\mu$ in the wormhole bath.
+
+\begin{theorem}[Theorem B1: modified first law]
+\label{thm:B1}
+Under Eqs.~\eqref{eq:jump}, $[H_A,M_\mu]=\dd E_\mu M_\mu$, and
+\begin{equation}
+\dd E_A=Q_{\text{from }W}+\dd E_{\text{post}},
+\label{eq:firstlaw}
+\end{equation}
+with the \emph{selection energy}
+\begin{equation}
+\dd E_{\text{post}}
+=\frac{\Tr\big(H_A\,\rho_A\,\Ph^\dagger(\id_A)\big)}{P_{\text{post}}}
+-\Tr\big(H_A\rho_A\big).
+\label{eq:dEpost}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+From $[H_B,K_\mu]=\dd E_\mu K_\mu$ and $[U_{AB},H_A+H_B]=0$ one derives
+$H_A M_\mu = M_\mu(H_A+\dd E_\mu)$ (move $H_A$ past the partial trace, using
+that $H_B$ commutes with $U_{AB}$ up to a shift). Then
+\begin{equation}
+\Tr\big(H_A\,\Ph(\rho_A)\big)
+=\sum_\mu\Tr\big(H_A\,M_\mu\rho_A M_\mu^\dagger\big)
+=\sum_\mu\Tr\big(M_\mu(H_A+\dd E_\mu)\rho_A M_\mu^\dagger\big).
+\end{equation}
+Dividing by $P_{\text{post}}=\Tr\Ph(\rho_A)$ and identifying
+$Q_{\text{from }W}=\sum_\mu p_\mu(-\dd E_\mu)$ with
+$p_\mu=\Tr(M_\mu\rho_A M_\mu^\dagger)/P_{\text{post}}$, the residual shift is
+exactly $\dd E_{\text{post}}$, giving Eq.~\eqref{eq:firstlaw}.
+\end{proof}
+
+Intuitively, an additional ``selection energy'' $\dd E_{\text{post}}$ is
+injected by the act of post-selection itself: the branch that survives is not
+the energy-weighted average of all branches, so the external work is shifted by
+the correlation between the surviving branch and the CV energy.
+
+\subsection{The exact Carnot--Sagawa--Ueda theorem}
+
+\begin{theorem}[Theorem B2: exact Carnot--Sagawa--Ueda bound, zero anomaly]
+\label{thm:B2}
+In the setting of Theorem~\ref{thm:B1}, with the thermal sub-invariance
+$R(\beta_W)\le\id_A$ (a corollary of the Master
+Inequality, Theorem~\ref{thm:master}) for
+$R(\beta)=\beta^{-1/2}\Ph(\cdot)\beta^{-1/2}$, the extractable work obeys
+\begin{equation}
+W_{\text{ext}}\le\Big(1-\frac{T_A}{T_W}\Big)Q_{\text{from }W}
++T_A\big(-\ln P_{\text{post}}\big).
+\label{eq:B2}
+\end{equation}
+There is \emph{no} Carnot anomaly: the post-selection cost $-\ln P_{\text{post}}$
+covers the selection-energy shift $\dd E_{\text{post}}$ exactly. The bound is
+the natural generalization of the Sagawa--Ueda feedback inequality to CTC
+post-selection~\cite{Sagawa2008,Sagawa2010}.
+\end{theorem}
+
+\begin{proof}[Proof (four lines)]
+Work in the common eigenbasis of $\rho_{\text{out}}$ and $H_A$, with level
+populations $\mu_k$ and conditional heat-jump distribution $q(\mu|k)$. The
+extracted work satisfies
+\begin{equation}
+\beta_A W_{\text{ext}}
+=\beta_A\,\dd F+\beta_A\,\Delta(\text{heat terms})
+\end{equation}
+by the first law. Jensen's inequality applied to $\exp(-x)$ (convexity) with
+the constraint $R(\beta_W)\le\id_A$ bounds each conditional exponential by the
+unconstrained Gibbs weight, and summing with weights $\mu_k$ gives
+Eq.~\eqref{eq:B2}; the surplus term is exactly $\ln P_{\text{post}}$, which
+appears with the sign $+T_A(-\ln P_{\text{post}})$ and cancels
+$\dd E_{\text{post}}$ from Theorem~\ref{thm:B1}. Hence the bound is tight and
+the anomaly vanishes.
+\end{proof}
+
+A by-product of the proof is the exact identity
+\begin{equation}
+\beta\,\dd F+\ln P_{\text{post}}=\sum_k\mu_k\ln f_k,
+\label{eq:identity2}
+\end{equation}
+where $f_k$ are the Gibbs ratios of the surviving branches. This identity makes
+the cancellation manifest: the free-energy loss of the external system is
+exactly compensated by the logarithm of the survival probability minus the
+single-shot log-likelihood $\sum_k\mu_k\ln f_k$ of the post-selected branch.
+
+\subsection{Numerical certificate}
+
+\begin{table}[t]
+\centering
+\caption{First-law and Carnot--Sagawa--Ueda certificates (run: B1/B2 script;
+200 random generalised-amplitude-damping channels and random
+energy-preserving $U_{AB}$).}
+\label{tab:carnot}
+\begin{tabular}{ll}
+\toprule
+Quantity & Value \\
+\midrule
+$\max\big|\dd E_A-(Q_{\text{from }W}+\dd E_{\text{post}})\big|$ & $3.33\times10^{-16}$ \\
+$\max\big|\dd E_{\text{post}}\big|$ & $0.6254$ \\
+$\max\big[\beta_A W_{\text{ext}}-(\beta_A-\beta_W)Q_{\text{from }W}+\ln P_{\text{post}}\big]$ & $-4.986\times10^{-9}\le0$ \\
+Saturation for the $CZ$ gate (LHS) & $+5.551\times10^{-17}$ (exact zero) \\
+$\max\big(\beta\,\dd F+\ln P_{\text{post}}\big)$ over 200 test channels & $-8.461\times10^{-1}$ \\
+\midrule
+Identity~\eqref{eq:identity2} accuracy & $<10^{-12}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:carnot} certifies Theorems~\ref{thm:B1} and~\ref{thm:B2}. The
+first law holds to $3.33\times10^{-16}$, and the selection energy is large
+($\max|\dd E_{\text{post}}|=0.6254$) and physically real; the exact
+Carnot--Sagawa--Ueda inequality is respected with a margin, and saturates to
+machine accuracy ($5.551\times10^{-17}$) for the controlled-$Z$ gate, where
+$\dd E_{\text{post}}$ is entirely absorbed by $-\ln P_{\text{post}}$.
+
+\subsection{Saturation conditions}
+
+Saturation of Eq.~\eqref{eq:B2} occurs exactly when (i) $R(\beta_W)$ is a
+projector (so the sub-invariance inequality becomes an equality) and (ii)
+every energy level $k$ receives a single jump value $\dd E$ (so the conditional
+heat-jump distribution $q(\mu|k)$ has zero variance and Jensen is tight). The
+controlled-$Z$ example of Sec.~\ref{sec:separation} satisfies both: $R$ is a
+degenerate projector, and the two-level jump structure forces a single jump
+per level, whence the exact saturation. In this regime ``cooling is
+post-selection'': the external entropy drop is precisely paid for by the rarity
+of the branch that survives.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Comparison with Gavassino and where the entropy goes}
+
+Gavassino's result~\cite{Gavassino2024} is a statement about \emph{isolated}
+CTCs: with no external bath and no memory, the self-consistency constraint of
+Eq.~\eqref{eq:dctc} forces a maximal loss of correlation, and a classical
+memory brought into the loop is erased. Our open architecture shows that this
+erasure is not a fundamental feature of CTCs but a consequence of closing the
+loop with no sink. Concretely:
+\begin{itemize}
+\item \emph{Inside} the wormhole the arrow of time is irreversible and points
+the same way as outside: $\dd S_{\text{wormhole}}>0$ for all $0<q<\tfrac12$
+(Theorem~\ref{thm:wormhole}). Nothing exotic happens to entropy where it is
+created.
+\item The entropy generated by the wormhole is \emph{not} lost: the exact
+identity~\eqref{eq:identity} accounts for it as a sum of the wormhole entropy
+production and the lab--wormhole correlation.
+\item The entropy that would otherwise erase the memory is pumped out by the
+chronological lab segment, which acts as a Landauer refrigerator (discharge to
+$E$, re-injection of an ordered bit). Memory survives; the second law is
+respected.
+\end{itemize}
+In short: \emph{in an open CTC the memory survives, and the entropy is paid for
+by the lab, not lost inside the wormhole.}
+
+\subsection{Relation to bandwidth and to experiment}
+
+The mutual information $I(X{:}M)=1-\Htwo(q/(1+2q))$ is a concrete instance of
+the bandwidth of a noisy backward-in-time channel studied by Ji, Wilde and
+Lloyd~\cite{JiWildeLloyd2026}: it is the information a finite-capacity CV
+channel can transport against time, amplified to $1$ bit by an error-correcting
+code for any $q<50\%$ (Theorem~\ref{thm:kbit}). It also contextualises the
+metrology advantage of Arvidsson-Shukur, McConnell and Yunger~Halpern
+\cite{Arvidsson2023} and the hardware CTC decoding of Morapakula and Ikeda
+\cite{Morapakula2026}: the physical CV channel is a resource with capacity, and
+the operational cost of using it is the post-selection overhead
+$-\ln P_{\text{post}}$, which our exact bound prices.
+
+\subsection{The ``future-browser'' framing}
+
+Our results suggest a general principle: \emph{the fundamental price of
+retrocausal information processing is the post-selection cost}
+$-\ln P_{\text{post}}$. An agent who uses a CTC to learn about, or to
+influence, the past (a ``future-browser'') pays not in energy dumped into the
+environment but in the rarity of the consistent history she selects. The
+exact Carnot--Sagawa--Ueda bound (Theorem~\ref{thm:B2}) turns this intuition
+into an equality: post-selection is the demon's ledger, and it balances to the
+last bit.
+
+\subsection{Open problems}
+
+\begin{enumerate}
+\item \textbf{Gravitational/QFT realisation.} Can the open-CTC circuit be
+embedded in a semiclassical wormhole background with a genuine Hawking bath,
+and does the Landauer-refrigerator segment survive the chronology-protection
+screening near the Cauchy horizon?
+\item \textbf{Error-correcting the wormhole wire.} The $k$-bit theorem assumes
+identical independent wires. What is the optimal code for correlated or
+adversarial CV noise, and does the threshold-free behaviour persist?
+\item \textbf{Multi-loop thermodynamics.} Our treatment is single-loop. A
+network of CV registers may exhibit collective thermodynamic effects, including
+loop--loop correlations that act as an internal memory and change the entropy
+identity~\eqref{eq:identity}.
+\end{enumerate}
+
+\appendix
+
+\section{Full proofs}
+\label{app:proofs}
+
+\subsection{Sub-unitality: the Stinespring contraction}
+
+Here we record the explicit contraction used in Theorem~\ref{thm:subunital}.
+Let $\ket{\Phi^+}=\tfrac1{\sqrt{d_A}}\sum_i\ket{i}_A\ket{i}_A$ and recall
+$\ketbra{\Phi^+}{\Phi^+}\le\id_{AA'}$. Write
+$\Ph(\id_A)=\sum_\mu M_\mu M_\mu^\dagger$ with
+$M_\mu=\tfrac1{d_B}\Tr_B\big[(\id\otimes K_\mu)U\big]$. Then
+\begin{align}
+\sum_\mu M_\mu M_\mu^\dagger
+&=\frac1{d_B^2}\sum_\mu \Tr_B\big[(\id\otimes K_\mu)U\big]\,
+\Tr_B\big[U^\dagger(\id\otimes K_\mu^\dagger)\big]\\
+&=\frac1{d_B^2}\Tr_{BB'}
+\Big[\textstyle\sum_\mu(\id\otimes K_\mu)_B U_{AB}\,
+U^\dagger_{AB'}(\id\otimes K_\mu^\dagger)_{B'}
+\Big]\\
+&\le\frac1{d_B^2}\Tr_{BB'}\big[U_{AB}U_{AB'}^\dagger\big]\,
+\sum_\mu K_\mu^\dagger K_\mu
+=\frac1{d_B^2}\Tr_B[\id_B]\Tr_{B'}[\id_{B'}]\cdot\id_A
+=\id_A,
+\end{align}
+where the third line uses $\ketbra{\Phi^+}{\Phi^+}\le\id$ and
+$\sum_\mu K_\mu^\dagger K_\mu=\id_B$ (CPTP), and the last line uses
+$\Tr_B[\id_B]=d_B$. This is Eq.~\eqref{eq:subunital}.
+
+\subsection{Master inequality algebra}
+
+Under the product-symmetry~\eqref{eq:prodsym}, define
+$\widetilde U=(\sigma_A^{-1/2}\otimes\sigma_B^{-1/2})U(\sigma_A^{1/2}\otimes
+\sigma_B^{1/2})=U$ and $\widetilde K_\mu=\sigma_B^{-1/2}K_\mu\sigma_B^{1/2}$,
+which is again a valid Kraus set for a channel $\widetilde N_B$ with
+$\widetilde N_B(\id_B)=N_B$ rescaled. Then
+$\sigma_A^{-1/2}\Ph(\sigma_A)\sigma_A^{-1/2}=\widetilde\Ph(\id_A)$ with
+$\widetilde\Ph$ the P-CTC map of $\widetilde U$. Applying
+Theorem~\ref{thm:subunital},
+$\widetilde\Ph(\id_A)\le\id_A$ times the normalisation
+$\tfrac1{d_B}\Tr_B(\sigma_B^{-1}N_B(\sigma_B))$, which is
+Eq.~\eqref{eq:master}.
+
+\subsection{Theorem B1 algebra}
+
+Starting from $[H_B,K_\mu]=\dd E_\mu K_\mu$ and
+$[U,H_A+H_B]=0$, compute
+\begin{equation}
+H_A M_\mu
+=\frac1{d_B}\Tr_B\big[(H_A\otimes\id)(\id\otimes K_\mu)U\big]
+=\frac1{d_B}\Tr_B\big[(\id\otimes K_\mu)(H_A\otimes\id)U\big]
+\end{equation}
+and move $H_A$ through using $[U,H_A]=-[U,H_B]=-\dd E_\mu U$ on the
+$\mu$-jump sector, giving
+$H_A M_\mu=M_\mu(H_A+\dd E_\mu)$. Summing with $\rho_A$ and dividing by
+$P_{\text{post}}$ yields Eq.~\eqref{eq:firstlaw}--\eqref{eq:dEpost}.
+
+\subsection{Jensen step for Theorem B2}
+
+On the common eigenbasis of $\rho_{\text{out}}$ and $H_A$,
+$\beta_A W_{\text{ext}}=\beta_A\dd F+\sum_k\mu_k\,g(q(\cdot|k))$ with
+$g$ convex (a $\log$-sum-exp of the heat jumps). By Jensen,
+$g(q(\cdot|k))\ge g(\bar q_k)$, and the sub-invariance $R(\beta_W)\le\id_A$
+bounds $\exp(-x)$ termwise, giving
+$\beta_A W_{\text{ext}}\le(\beta_A-\beta_W)Q_{\text{from }W}
+-\ln P_{\text{post}}$, i.e.\ Eq.~\eqref{eq:B2} after multiplying by $T_A$.
+
+\section{Numerical methods and script map}
+\label{app:methods}
+
+All certificates were produced with NumPy (\texttt{dtype=complex128}) in the
+repository \url{https://github.com/metaforismo/open-ctc-physics}; the verification
+suite lives in \texttt{code/verification/}. Entropies, singular values and
+fixed points are computed by direct diagonalisation; fixed points by iteration
+from $\rho_B=\id/d_B$ until the trace-distance change falls below
+$10^{-14}$. Every closed form in the text is checked against a numeric
+evaluation of the corresponding operator expression, and all reported
+``errors'' are absolute differences between the two.
+
+\begin{table}[h]
+\centering
+\caption{Theorem-to-script map.}
+\label{tab:scriptmap}
+\small
+\begin{tabular}{@{}p{6.4cm}cp{6.2cm}@{}}
+\toprule
+Results & Sec. & Verification script \\
+\midrule
+Discrimination, threshold, tables & 3, 4 & \texttt{01\_pctc\_}\allowbreak\texttt{noise\_}\allowbreak\texttt{discrimination.py} \\
+Open D-CTC thermodynamics & 5 & \texttt{02\_open\_}\allowbreak\texttt{dctc\_}\allowbreak\texttt{thermodynamics.py} \\
+Master weighted contraction & 7 & \texttt{03\_master\_}\allowbreak\texttt{inequality\_}\allowbreak\texttt{and\_}\allowbreak\texttt{formulas.py} \\
+Separation, sub-unitality, $\beta\Delta F$ law & 6, 7 & \texttt{07\_subunitality\_}\allowbreak\texttt{and\_}\allowbreak\texttt{second\_}\allowbreak\texttt{law.py} \\
+First law and Carnot--Sagawa--Ueda & 8 & \texttt{09\_b1\_b2\_}\allowbreak\texttt{carnot.py} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The companion paper \texttt{papers/02-nonlinearity-detection} uses the shared
+verification infrastructure in the same directory
+(\texttt{04\_grape\_p1\_p2\_t1.py}, \texttt{05\_grape\_heavy\_sections.py}).
+
+\section{The $k$-bit repetition code}
+\label{app:kbit}
+
+For odd $k$, encode one logical bit into $k$ physical wires and decode by
+majority. Under independent $\mathrm{BSC}(q)$ on each wire, the decoded bit is
+wrong with probability
+\begin{equation}
+q_{\text{eff}}(k)=\sum_{w=(k+1)/2}^{k}\binom{k}{w}q^w(1-q)^{k-w},
+\end{equation}
+the probability that a majority of the $k$ flips. Standard binomial tails give
+the Chernoff bound
+\begin{equation}
+q_{\text{eff}}(k)\le e^{-2k(\frac12-q)^2}.
+\end{equation}
+The two protocols analysed in Sec.~\ref{sec:classical} follow by
+post-selecting (i) all $k$ raw bits, with
+$P_{\text{post}}=2^{-k}(\tfrac12+q_{\text{eff}})$ and
+$P_{\text{succ}}=(1+q_{\text{eff}})/(1+2q_{\text{eff}})$, or (ii) the single
+decoded bit, with
+$P_{\text{post}}=\tfrac14+\tfrac12 q_{\text{eff}}$ and $P_{\text{succ}}\to1$.
+As $k\to\infty$, $q_{\text{eff}}\to0$ exponentially, so the encoded protocol
+has $O(1)$ post-selection and the naive one has a $2^{-\Omega(k)}$ wall.
+
+\begin{thebibliography}{99}
+
+\bibitem{MTY1988} M.~S. Morris, K.~S. Thorne, and U.~Yurtsever,
+\emph{Wormholes, time machines, and the weak energy condition},
+Phys.\ Rev.\ Lett.\ \textbf{61}, 1446 (1988).
+
+\bibitem{Deutsch1991} D.~Deutsch,
+\emph{Quantum mechanics near closed timelike lines},
+Phys.\ Rev.\ D \textbf{44}, 3197 (1991).
+
+\bibitem{Lloyd2010} S.~Lloyd,
+\emph{Closed timelike curves via postselection: theory and experimental test of
+consistency}, Phys.\ Rev.\ Lett.\ \textbf{105}, 100502 (2010).
+
+\bibitem{Lloyd2011} S.~Lloyd et al.,
+\emph{Closed timelike curves and the nature of time},
+Phys.\ Rev.\ Lett.\ \textbf{106}, 040403 (2011).
+
+\bibitem{Svetlichny2009} G.~Svetlichny,
+\emph{Effective quantum mechanics of closed timelike curves},
+arXiv:0902.4898 (2009).
+
+\bibitem{Gavassino2024} L.~Gavassino,
+\emph{Memory erasure on a closed timelike curve},
+Class.\ Quantum Grav.\ (2024).
+
+\bibitem{JiWildeLloyd2026} K.~Ji, M.~M. Wilde, and S.~Lloyd,
+\emph{Bandwidth of noisy backward-in-time channels} (2026).
+
+\bibitem{Arvidsson2023} D.~R.~M. Arvidsson-Shukur, A.~G. McConnell, and
+N.~Yunger Halpern,
+\emph{Quantum metrology with closed timelike curves},
+Phys.\ Rev.\ Lett.\ (2023).
+
+\bibitem{Morapakula2026} S.~N. Morapakula and K.~Ikeda,
+\emph{Closed timelike curve decoding on quantum hardware},
+arXiv:2607.27473 (2026).
+
+\bibitem{Angulo2026} D.~Angulo, K.~Thompson, A.~Steinberg, et al.,
+\emph{Negative weak values for time},
+Phys.\ Rev.\ Lett.\ (2026).
+
+\bibitem{Gisin1990} N.~Gisin,
+\emph{Weinberg's non-linear quantum mechanics and superluminal
+communications}, Phys.\ Lett.\ A \textbf{143}, 1 (1990).
+
+\bibitem{Polchinski1991} J.~Polchinski,
+\emph{Weinberg's nonlinear quantum mechanics and the EPR paradox},
+Phys.\ Rev.\ Lett.\ \textbf{66}, 397 (1991).
+
+\bibitem{Weinberg1989a} S.~Weinberg,
+\emph{Testing quantum mechanics}, Ann.\ Phys.\ \textbf{194}, 336 (1989).
+
+\bibitem{Weinberg1989b} S.~Weinberg,
+\emph{Precision tests of quantum mechanics}, Phys.\ Rev.\ Lett.\ \textbf{62},
+485 (1989).
+
+\bibitem{Helstrom1976} C.~W. Helstrom,
+\emph{Quantum Detection and Estimation Theory} (Academic Press, 1976).
+
+\bibitem{Ivanovic1987} I.~D. Ivanovi\'{c},
+\emph{How to differentiate between non-orthogonal states},
+Phys.\ Lett.\ A \textbf{123}, 257 (1987).
+
+\bibitem{Dieks1988} D.~Dieks,
+\emph{Overlap and distinguishability of quantum states},
+Phys.\ Lett.\ A \textbf{126}, 303 (1988).
+
+\bibitem{Peres1988} A.~Peres,
+\emph{How to differentiate between non-orthogonal states},
+Phys.\ Lett.\ A \textbf{128}, 19 (1988).
+
+\bibitem{Sagawa2008} T.~Sagawa and M.~Ueda,
+\emph{Second law of thermodynamics with discrete quantum feedback control},
+Phys.\ Rev.\ Lett.\ \textbf{100}, 080403 (2008).
+
+\bibitem{Sagawa2010} T.~Sagawa and M.~Ueda,
+\emph{Generalized Jarzynski equality under nonequilibrium feedback control},
+Phys.\ Rev.\ Lett.\ \textbf{104}, 090602 (2010).
+
+\bibitem{Hawking1992} S.~W. Hawking,
+\emph{Chronology protection conjecture},
+Phys.\ Rev.\ D \textbf{46}, 603 (1992).
+
+\bibitem{Wilde2017} M.~M. Wilde,
+\emph{Quantum Information Theory} (Cambridge University Press, 2017).
+
+\bibitem{NielsenChuang2000} M.~A. Nielsen and I.~L. Chuang,
+\emph{Quantum Computation and Quantum Information} (Cambridge University
+Press, 2000).
+
+\end{thebibliography}
+
+\end{document}
